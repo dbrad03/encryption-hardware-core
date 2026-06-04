@@ -117,7 +117,7 @@ module chacha20_keystream (
             case (fsm)
                 IDLE: begin
                     m_axis_tvalid <= 1'b0;
-                    if (start) begin
+                    if (start && |num_blocks) begin
                         ctr         <= start_ctr;
                         blocks_left <= num_blocks;
                         core_start  <= 1'b1;

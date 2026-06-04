@@ -83,6 +83,7 @@ class AXISMonitor:
 class AXISDriver:
     """
     Drives AXI4-Stream as either Master ('M') or Slave ('S').
+    Call start() once inside a cocotb test to launch the background coroutine.
 
     Master transaction types:
         {"type": "write_single", "contents": {"data": <int>, "last": <0|1>}}
@@ -113,6 +114,7 @@ class AXISDriver:
         else:
             raise ValueError("role must be 'M' or 'S'")
 
+    def start(self):
         cocotb.start_soon(self._run())
 
     def append(self, transaction):

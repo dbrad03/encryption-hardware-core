@@ -30,8 +30,8 @@ CLK_PERIOD_NS = 10
 
 # RFC 8439 §2.4.2 test parameters — used as subkey directly (no HChaCha20 here)
 KEY    = bytes(range(32))
-NONCE  = bytes.fromhex("000000000000004a00000000")   # 12-byte ChaCha20 nonce
-# nonce96 port: word13=0x00000000, word14=0x4a000000, word15=0x00000000
+NONCE  = bytes.fromhex("000000090000004a00000000")   # RFC 8439 §2.3.2 nonce
+# nonce96 port: word13=0x09000000, word14=0x4a000000, word15=0x00000000
 NONCE96 = bytes_to_sv_int(NONCE)
 
 
