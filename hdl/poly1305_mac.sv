@@ -118,15 +118,26 @@ module poly1305_mac (
     end
 
     // -----------------------------------------------------------------------
-    // Combinational: LOAD — carry-add h + blk across 5 limbs
+    // Combinational: LOAD — carry-add h + blk across 5 limbs, then fold
+    // the overflow from limb 4 back into limb 0 (2^130 ≡ 5 mod p).
     // Written without local variables for Icarus compatibility.
     // -----------------------------------------------------------------------
-    logic [IW-1:0] lc0, lc1, lc2, lc3, lc4;  // carry sums per limb
+    logic [IW-1:0] lc0, lc1, lc2, lc3, lc4;  // raw carry sums per limb
     assign lc0 = IW'(h[0]) + IW'(blk[ 0 +: LW]);
     assign lc1 = IW'(h[1]) + IW'(blk[LW +: LW]) + IW'(lc0 >> LW);
     assign lc2 = IW'(h[2]) + IW'(blk[2*LW +: LW]) + IW'(lc1 >> LW);
     assign lc3 = IW'(h[3]) + IW'(blk[3*LW +: LW]) + IW'(lc2 >> LW);
     assign lc4 = IW'(h[4]) + IW'(blk[4*LW +: LW]) + IW'(lc3 >> LW);
+    // Fold lc4's overflow: carry * 2^130 ≡ carry * 5 (mod p).
+    // carry ∈ {0,1} so 5*carry ≤ 5; propagate the resulting carry chain.
+    logic [IW-1:0] lc4_carry;
+    logic [IW-1:0] lf0, lf1, lf2, lf3, lf4;
+    assign lc4_carry = lc4 >> LW;
+    assign lf0 = IW'(lc0[LW-1:0]) + lc4_carry + (lc4_carry << 2);
+    assign lf1 = IW'(lc1[LW-1:0]) + IW'(lf0 >> LW);
+    assign lf2 = IW'(lc2[LW-1:0]) + IW'(lf1 >> LW);
+    assign lf3 = IW'(lc3[LW-1:0]) + IW'(lf2 >> LW);
+    assign lf4 = IW'(lc4[LW-1:0]) + IW'(lf3 >> LW);
 
     // -----------------------------------------------------------------------
     // Combinational: ABSORB — one row of h×r per cycle
@@ -272,16 +283,14 @@ module poly1305_mac (
                 end
 
                 // ---- LOAD -----------------------------------------------
-                // h = h + padded_block  (via lc0..lc4 carry chain).
+                // h = h + padded_block  (via lf0..lf4 carry+fold chain).
                 LOAD: begin
-                    h[0] <= lc0[LW-1:0];  h[1] <= lc1[LW-1:0];
-                    h[2] <= lc2[LW-1:0];  h[3] <= lc3[LW-1:0];
-                    h[4] <= lc4[LW-1:0];
+                    h[0] <= lf0[LW-1:0];  h[1] <= lf1[LW-1:0];
+                    h[2] <= lf2[LW-1:0];  h[3] <= lf3[LW-1:0];
+                    h[4] <= lf4[LW-1:0];
                     for (int i = 0; i < 5; i++) prod[i] <= '0;
                     step <= '0;
                     fsm  <= ABSORB;
-                    $display("%0t DBG LOAD lc0=%x lc4=%x blk_hi=%x data=%x last=%b keep=%h",
-                             $time, lc0, lc4, blk[128], data_latch[7:0], last_latch, keep_latch);
                 end
 
                 // ---- ABSORB ---------------------------------------------
