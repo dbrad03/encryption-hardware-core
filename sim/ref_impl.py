@@ -1,6 +1,6 @@
 """
-Pure-Python reference implementations for Phase 1 verification.
-All functions match RFC 8439 and draft-irtf-cfrg-xchacha-03 exactly.
+Pure-Python reference implementations for XChaCha20-Poly1305 verification.
+All functions match RFC 8439, RFC 7539, and draft-irtf-cfrg-xchacha-03 exactly.
 Used as the golden model in cocotb tests — DUT output is compared against these.
 """
 
@@ -96,3 +96,55 @@ def hchacha20_to_sv_int(key: bytes, nonce16: bytes) -> int:
     for i, w in enumerate(words):
         result |= w << (i * 32)
     return result
+
+
+# ---------------------------------------------------------------------------
+# Poly1305 — RFC 7539 §2.5
+# ---------------------------------------------------------------------------
+
+_P = (1 << 130) - 5   # 2^130 - 5
+
+
+def poly1305_clamp(r_bytes: bytes) -> bytes:
+    """Apply RFC 7539 §2.5.1 clamp mask to 16-byte r."""
+    assert len(r_bytes) == 16
+    r = bytearray(r_bytes)
+    # Clear top 4 bits of bytes 3, 7, 11, 15
+    for i in (3, 7, 11, 15):
+        r[i] &= 0x0F
+    # Clear top 2 bits of bytes 4, 8, 12
+    for i in (4, 8, 12):
+        r[i] &= 0xFC
+    return bytes(r)
+
+
+def poly1305_mac(msg: bytes, key32: bytes) -> bytes:
+    """
+    RFC 7539 §2.5 Poly1305 MAC.
+    key32: 32-byte Poly1305 key (first 32 bytes of ChaCha20 block at counter=0).
+    Returns 16-byte authentication tag.
+    """
+    assert len(key32) == 32
+    r = int.from_bytes(poly1305_clamp(key32[:16]), 'little')
+    s = int.from_bytes(key32[16:], 'little')
+    h = 0
+    for i in range(0, len(msg), 16):
+        block = msg[i:i + 16]
+        n = int.from_bytes(block, 'little') + (1 << (8 * len(block)))
+        h = (h + n) * r % _P
+    h = (h + s) & ((1 << 128) - 1)
+    return h.to_bytes(16, 'little')
+
+
+def poly1305_tag_from_sv(msg: bytes, r_int: int, s_int: int) -> int:
+    """
+    Poly1305 MAC with pre-clamped r and s given as 128-bit integers
+    (word 0 at LSB, matching the DUT's port packing).
+    Returns the 128-bit tag as an integer (word 0 at LSB).
+    """
+    h = 0
+    for i in range(0, len(msg), 16):
+        block = msg[i:i + 16]
+        n = int.from_bytes(block, 'little') + (1 << (8 * len(block)))
+        h = (h + n) * r_int % _P
+    return (h + s_int) & ((1 << 128) - 1)
