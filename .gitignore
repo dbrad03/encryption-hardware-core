@@ -10,6 +10,10 @@ sim/__pycache__/
 vivado/*.jou
 vivado/*.log
 vivado/*.str
+vivado/*.dcp
+vivado/.Xil/
+vivado/clockInfo.txt
+.Xil/
 vivado/xchacha20_poly1305.cache/
 vivado/xchacha20_poly1305.hw/
 vivado/xchacha20_poly1305.ip_user_files/

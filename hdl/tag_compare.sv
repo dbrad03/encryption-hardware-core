@@ -15,16 +15,16 @@
 `default_nettype none
 
 module tag_compare (
-    input  logic         clk,
-    input  logic         rst_n,
+    input  wire         clk,
+    input  wire         rst_n,
 
     // Computed tag from poly1305_mac.
     // Hold tag_computed stable and pulse tag_valid for exactly one cycle.
-    input  logic [127:0] tag_computed,
-    input  logic         tag_valid,
+    input  wire [127:0] tag_computed,
+    input  wire         tag_valid,
 
     // Received tag from the host interface (held stable in CDC register file).
-    input  logic [127:0] tag_received,
+    input  wire [127:0] tag_received,
 
     // Result — both pulse for exactly one cycle, one cycle after tag_valid.
     // match is only valid when done=1.

@@ -22,11 +22,11 @@
 module chacha20_core #(
     parameter bit FINAL_ADD = 1'b1
 ) (
-    input  logic         clk,
-    input  logic         rst_n,
+    input  wire         clk,
+    input  wire         rst_n,
     // 16 × 32-bit words packed little-endian: word i at bits [i*32 +: 32]
-    input  logic [511:0] init_state,
-    input  logic         start,
+    input  wire [511:0] init_state,
+    input  wire         start,
     output logic [511:0] out_state,
     output logic         done
 );

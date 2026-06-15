@@ -18,7 +18,9 @@ constant-time tag comparator.
   `tvalid`/`tready`/`tdata`/`tkeep`/`tlast`, 128-bit beats. A transfer happens on
   any rising edge where `tvalid && tready`.
 - `` `default_nettype none `` is set in every file (and restored to `wire` at
-  the end) to catch undeclared-signal typos at compile time.
+  the end) to catch undeclared-signal typos at compile time. Input ports are
+  therefore declared `input wire` (explicit net type), which Vivado requires
+  under this directive; outputs stay `logic` (variable kind).
 
 ---
 
@@ -203,6 +205,15 @@ finishes in ~752 cycles (~5 µs at 150 MHz).
 
 Combinational helpers use module-level wires rather than `always_comb` blocks
 with function calls, for clean Icarus Verilog compatibility.
+
+> **Timing finding (synthesis).** Out-of-context implementation
+> ([`IMPLEMENTATION.md`](IMPLEMENTATION.md)) shows this module — not the ChaCha
+> core — is the design's critical path. The cross-limb carry-normalize and the
+> `2^130 ≡ 5` fold are performed in a *single* cycle, producing a ~26 ns ripple
+> (69 cascaded CARRY4) that caps the design at ≈ 38 MHz. Functional simulation
+> (Icarus) does not model delay, so this only appears post-synthesis. Pipelining
+> the reduction across cycles (or moving to a carry-save accumulator) is the
+> planned fix; the limb multiplies already map cleanly to DSP48E1.
 
 ---
 

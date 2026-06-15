@@ -31,30 +31,49 @@ All seven datapath modules are implemented and unit-tested:
   round-trips, tamper detection, AAD/empty/partial-block edge cases, and
   backpressure. **41/41 tests passing overall.**
 
+## Done — scripted FPGA implementation flow
+
+- [x] **`xdc/xchacha20_poly1305.xdc`** — 150 MHz `clk_fast` constraint (OOC).
+- [x] **`vivado/`** — scripted, project-less Tcl synth+impl (`build.tcl`,
+  `run.sh`) targeting the Zybo Z7-20 (`xc7z020clg400-1`), Vivado 2025.1, with
+  committed utilization / timing / power / DRC reports in `vivado/reports/`.
+- [x] **Numbers captured** in [`IMPLEMENTATION.md`](IMPLEMENTATION.md): 8.1k LUT /
+  6.1k FF / 84 DSP, ~0.52 W (vectorless).
+
 ## Remaining work
 
-### 1. FPGA flow — `xdc/` and `vivado/`
+### 1. Pipeline the Poly1305 reduction *(timing fix — next up)*
 
-Both directories exist but are empty.
-- `xdc/`: timing constraints (150 MHz `clk_fast`), pin/IO assignments.
-- `vivado/`: a scripted (Tcl) synthesis + implementation project so the build is
-  reproducible from the command line. Capture utilization and timing-closure
-  reports — these make strong portfolio artifacts.
+First implementation does **not** meet 150 MHz: Fmax ≈ **38 MHz**, limited by a
+~26 ns single-cycle path in `poly1305_mac` (cross-limb carry-normalize + the
+`2^130 ≡ 5` fold; 69 cascaded CARRY4). The ChaCha20 core meets its 150 MHz
+half-round timing and is *not* the limiter. Fix: spread the carry/normalize/fold
+across cycles (or use a carry-save accumulator) so no single cycle holds the full
+ripple — trades a little per-block latency for a large Fmax gain. Must keep the
+41/41 RTL tests green and re-run the Vivado flow to confirm closure.
 
-### 2. Host driver — Rust userspace crate
+### 2. Full Zybo Z7-20 bring-up *(the deferred block design — do not forget)*
+
+With the board in hand: install the Digilent board files (`vivado-boards`),
+package the core as an AXI IP, build a **PS7 + AXI-DMA + our IP** block design,
+generate a bitstream + `.xsa`, and validate on real hardware (this also resolves
+the OOC reset-recovery routing artifact noted in `IMPLEMENTATION.md`).
+
+### 3. Host driver — Rust userspace crate
 
 A userspace driver targeting the [`REGISTER_MAP.md`](REGISTER_MAP.md) contract:
 `mmap` the AXI-Lite register block, expose `seal()` / `open()`, and move bulk
 data through the AXI DMA. Mirrors the science-eye Rust host pattern.
 
-### 3. Stretch goals
+### 4. Stretch goals
 
+- SAIF-driven power (post-synth sim) to replace the vectorless estimate.
 - Post-synthesis gate-level simulation.
-- Throughput/area optimization pass; report MB/s and LUT/FF/DSP usage.
 - Formal constant-time proof for `tag_compare`.
 
 ## Suggested order
 
-1 (real timing/area numbers from synthesis) → 2 (host driver) → 3 (polish). The
-AEAD is now proven correct as a whole in RTL simulation; everything remaining is
-the physical-implementation and host-integration flow.
+1 (pipeline Poly1305 → close 150 MHz, re-measure) → 2 (Zybo bring-up + bitstream)
+→ 3 (host driver) → 4 (polish). The AEAD is proven correct in RTL sim and builds
+through Vivado; the critical path to a *useful* deployment is the timing fix then
+hardware bring-up.

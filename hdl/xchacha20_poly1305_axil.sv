@@ -24,46 +24,52 @@
 //                    read after done  (encrypt: computed tag)
 `default_nettype none
 
-module xchacha20_poly1305_axil #(
-    parameter int ADDR_WIDTH = 8       // covers 0x00..0x5C
-) (
+// Address ports are a fixed 8 bits, which covers the 0x00..0x5C register space
+// (the slave decodes only awaddr[7:2] / araddr[7:2]; an AXI interconnect adapts
+// wider host addresses down to this range).
+//
+// Note: input ports are declared `input wire` (not `input logic`). Under
+// `default_nettype none`, an input port with only a data type has net *kind* but
+// no explicit net *type*, which Vivado rejects ([Synth 8-6735]); `wire` makes it
+// explicit. Outputs stay `logic` (variable kind). This applies to every module.
+module xchacha20_poly1305_axil (
     // ── AXI4-Lite clock / reset ─────────────────────────────────────────────
-    input  logic                  s_axi_aclk,
-    input  logic                  s_axi_aresetn,
+    input  wire                  s_axi_aclk,
+    input  wire                  s_axi_aresetn,
 
     // ── AXI4-Lite write address / data / response ──────────────────────────
-    input  logic [ADDR_WIDTH-1:0] s_axi_awaddr,
-    input  logic                  s_axi_awvalid,
+    input  wire [7:0]            s_axi_awaddr,
+    input  wire                  s_axi_awvalid,
     output logic                  s_axi_awready,
-    input  logic [31:0]           s_axi_wdata,
-    input  logic [3:0]            s_axi_wstrb,
-    input  logic                  s_axi_wvalid,
+    input  wire [31:0]           s_axi_wdata,
+    input  wire [3:0]            s_axi_wstrb,
+    input  wire                  s_axi_wvalid,
     output logic                  s_axi_wready,
     output logic [1:0]            s_axi_bresp,
     output logic                  s_axi_bvalid,
-    input  logic                  s_axi_bready,
+    input  wire                  s_axi_bready,
 
     // ── AXI4-Lite read address / data ──────────────────────────────────────
-    input  logic [ADDR_WIDTH-1:0] s_axi_araddr,
-    input  logic                  s_axi_arvalid,
+    input  wire [7:0]            s_axi_araddr,
+    input  wire                  s_axi_arvalid,
     output logic                  s_axi_arready,
     output logic [31:0]           s_axi_rdata,
     output logic [1:0]            s_axi_rresp,
     output logic                  s_axi_rvalid,
-    input  logic                  s_axi_rready,
+    input  wire                  s_axi_rready,
 
     // ── AXI4-Stream data path (passed through to the core) ─────────────────
-    input  logic [127:0]          s_axis_tdata,
-    input  logic [15:0]           s_axis_tkeep,
-    input  logic                  s_axis_tvalid,
-    input  logic                  s_axis_tlast,
+    input  wire [127:0]          s_axis_tdata,
+    input  wire [15:0]           s_axis_tkeep,
+    input  wire                  s_axis_tvalid,
+    input  wire                  s_axis_tlast,
     output logic                  s_axis_tready,
 
     output logic [127:0]          m_axis_tdata,
     output logic [15:0]           m_axis_tkeep,
     output logic                  m_axis_tvalid,
     output logic                  m_axis_tlast,
-    input  logic                  m_axis_tready
+    input  wire                  m_axis_tready
 );
 
     // Register byte offsets (word-aligned).

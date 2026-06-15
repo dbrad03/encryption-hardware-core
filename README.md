@@ -2,7 +2,8 @@
 
 A hardware implementation of the **XChaCha20-Poly1305** authenticated encryption
 cipher (AEAD), written in SystemVerilog and verified with a cocotb / Icarus
-Verilog testbench. Targets a Xilinx Zynq-7020 (Artix-7 fabric) at 150 MHz.
+Verilog testbench. Targets the Digilent Zybo Z7-20 (Zynq-7020,
+`xc7z020clg400-1`); the ChaCha20 datapath is designed for 150 MHz.
 
 XChaCha20-Poly1305 is the extended-nonce variant of the IETF ChaCha20-Poly1305
 construction (RFC 8439), as used in libsodium and WireGuard. The 192-bit nonce
@@ -12,9 +13,13 @@ suited to high-throughput, line-rate encryption.
 > **Status:** The full AEAD is implemented and verified end-to-end in RTL
 > simulation — primitives, the top-level encrypt/decrypt core (with AAD), and the
 > AXI-Lite control wrapper (**41/41 tests passing**), including the published
-> draft-irtf-cfrg-xchacha-03 §A.3 known-answer vector. The remaining work is the
-> FPGA synthesis flow and a host driver — see [Project Status](#project-status)
-> and [`docs/ROADMAP.md`](docs/ROADMAP.md).
+> draft-irtf-cfrg-xchacha-03 §A.3 known-answer vector. It also synthesizes and
+> implements cleanly through Vivado 2025.1 for the Zybo Z7-20. First
+> implementation surfaced a real finding: the design currently closes only
+> **≈ 38 MHz** — Poly1305's single-cycle modular reduction is the bottleneck, and
+> pipelining it is the next optimization. See
+> [`docs/IMPLEMENTATION.md`](docs/IMPLEMENTATION.md), [Project
+> Status](#project-status), and [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ---
 
@@ -75,14 +80,29 @@ breakdown and the design rationale behind each timing/area decision.
 | Tag compare | [`hdl/tag_compare.sv`](hdl/tag_compare.sv) | Constant-time 128-bit tag check | 4 | ✅ |
 | **Top-level AEAD** | [`hdl/xchacha20_poly1305.sv`](hdl/xchacha20_poly1305.sv) | Integration + control FSM + MAC framing | 9 | ✅ |
 | AXI-Lite register file | [`hdl/xchacha20_poly1305_axil.sv`](hdl/xchacha20_poly1305_axil.sv) | Host control / status interface | 4 | ✅ |
-| FPGA constraints | `xdc/` | Timing / pin constraints | — | ⬜ empty |
-| Vivado project | `vivado/` | Synthesis / implementation flow | — | ⬜ empty |
+| FPGA constraints | [`xdc/`](xdc/xchacha20_poly1305.xdc) | 150 MHz `clk_fast` timing | — | ✅ |
+| Vivado flow | [`vivado/`](vivado/) | Scripted OOC synth + impl + reports | — | ✅ |
 
 **41/41 unit + integration tests passing** across all nine modules. The full
 AEAD — encrypt and decrypt with associated data — is verified end-to-end against
 an independent Python model and the published XChaCha20-Poly1305 known-answer
-vector. What remains is the FPGA synthesis flow (`xdc/`, `vivado/`) and a
-host-side driver against the [register map](docs/REGISTER_MAP.md).
+vector.
+
+### Implementation (Vivado 2025.1, OOC, `xc7z020clg400-1`)
+
+| | Result |
+|---|---|
+| Area | 8,131 LUT (15%) · 6,059 FF (6%) · 84 DSP (38%) · 0 BRAM |
+| Timing @ 150 MHz | **not met** — Fmax ≈ **38 MHz** |
+| Bottleneck | `poly1305_mac` single-cycle modular reduction (~26 ns, 69 cascaded CARRY4) |
+| Power | ≈ 0.52 W (vectorless estimate) |
+
+This is an honest first-pass result: the ChaCha20 datapath meets its 150 MHz
+half-round timing, but Poly1305's reduction is not yet pipelined for it. Full
+numbers, the critical-path analysis, and the fix plan are in
+[`docs/IMPLEMENTATION.md`](docs/IMPLEMENTATION.md). What remains: pipeline the
+Poly1305 reduction, the full Zybo PS+DMA block design / bitstream, and a host
+driver against the [register map](docs/REGISTER_MAP.md).
 
 ---
 
@@ -96,7 +116,11 @@ host-side driver against the [register map](docs/REGISTER_MAP.md).
   wire reorderings, consuming zero LUTs.
 - **Poly1305 in 5 × 26-bit limbs.** Each partial product fits in 52 bits and at
   most five accumulate per column (< 2^55), so the schoolbook multiply stays
-  inside 64-bit accumulators. Per-block latency is **8 cycles**.
+  inside 64-bit accumulators (mapped to 84 DSP48E1). Per-block latency is **8
+  cycles**. *Caveat:* the cross-limb carry-normalize + `2^130≡5` fold is
+  currently done in one cycle — a ~26 ns ripple that is the design's timing
+  bottleneck (see [implementation results](docs/IMPLEMENTATION.md)); pipelining
+  it is the next optimization.
 - **Constant-time tag comparison.** A parallel XOR-reduce evaluates all 128 bits
   with no data-dependent branching; a `synthesis keep` attribute stops the tool
   from substituting a timing-variable equality primitive.
@@ -117,12 +141,13 @@ xchacha20-poly1305/
 │   ├── ref_impl.py       Golden reference (ChaCha20 / Poly1305 / AEAD in Python)
 │   ├── tb_utils.py       Shared testbench helpers (reset, handshake)
 │   └── test_*.py         One self-contained runner per module
-├── xdc/                  FPGA constraints           (planned)
-├── vivado/               Synthesis project          (planned)
+├── xdc/                  150 MHz clk_fast timing constraints
+├── vivado/               Scripted OOC synth+impl flow (build.tcl, run.sh, reports/)
 └── docs/                 Detailed documentation
     ├── ARCHITECTURE.md   Per-module design + rationale
     ├── VERIFICATION.md   Test inventory and methodology
     ├── REGISTER_MAP.md   AXI-Lite register map + host driver contract
+    ├── IMPLEMENTATION.md Synthesis results: area / timing / power
     └── ROADMAP.md        Remaining work
 ```
 

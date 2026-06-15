@@ -26,20 +26,20 @@
 `default_nettype none
 
 module poly1305_mac (
-    input  logic         clk,
-    input  logic         rst_n,
+    input  wire         clk,
+    input  wire         rst_n,
 
     // Key material — hold stable until tag_valid pulses
-    input  logic [127:0] r,           // pre-clamped Poly1305 r
-    input  logic [127:0] s,           // Poly1305 s
+    input  wire [127:0] r,           // pre-clamped Poly1305 r
+    input  wire [127:0] s,           // Poly1305 s
 
     // AXI4-Stream message input (128-bit beats, matches keystream output format)
     // tkeep == tstrb (no position bytes); encodes valid bytes on the final beat.
     // All non-final beats must have tkeep = 16'hFFFF.
-    input  logic [127:0] s_axis_tdata,
-    input  logic  [15:0] s_axis_tkeep,
-    input  logic         s_axis_tvalid,
-    input  logic         s_axis_tlast,
+    input  wire [127:0] s_axis_tdata,
+    input  wire  [15:0] s_axis_tkeep,
+    input  wire         s_axis_tvalid,
+    input  wire         s_axis_tlast,
     output logic         s_axis_tready,
 
     // Output

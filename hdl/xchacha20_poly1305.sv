@@ -46,17 +46,17 @@
 `default_nettype none
 
 module xchacha20_poly1305 (
-    input  logic         clk,
-    input  logic         rst_n,
+    input  wire         clk,
+    input  wire         rst_n,
 
     // ── Control / parameters — hold stable from start until done ────────────
-    input  logic         start,         // one-cycle pulse to begin
-    input  logic         mode,          // 0 = encrypt, 1 = decrypt
-    input  logic [255:0] key,           // 256-bit key, byte 0 at [7:0]
-    input  logic [191:0] nonce,         // 192-bit nonce, byte 0 at [7:0]
-    input  logic [31:0]  aad_len,       // associated-data length in bytes
-    input  logic [31:0]  msg_len,       // payload length in bytes
-    input  logic [127:0] tag_received,  // received tag (decrypt verify)
+    input  wire         start,         // one-cycle pulse to begin
+    input  wire         mode,          // 0 = encrypt, 1 = decrypt
+    input  wire [255:0] key,           // 256-bit key, byte 0 at [7:0]
+    input  wire [191:0] nonce,         // 192-bit nonce, byte 0 at [7:0]
+    input  wire [31:0]  aad_len,       // associated-data length in bytes
+    input  wire [31:0]  msg_len,       // payload length in bytes
+    input  wire [127:0] tag_received,  // received tag (decrypt verify)
 
     // ── Status ──────────────────────────────────────────────────────────────
     output logic         busy,
@@ -66,10 +66,10 @@ module xchacha20_poly1305 (
     output logic         auth_valid,    // decrypt: auth_ok is meaningful
 
     // ── Input data stream (AAD then payload) — from DMA MM2S ────────────────
-    input  logic [127:0] s_axis_tdata,
-    input  logic [15:0]  s_axis_tkeep,
-    input  logic         s_axis_tvalid,
-    input  logic         s_axis_tlast,
+    input  wire [127:0] s_axis_tdata,
+    input  wire [15:0]  s_axis_tkeep,
+    input  wire         s_axis_tvalid,
+    input  wire         s_axis_tlast,
     output logic         s_axis_tready,
 
     // ── Output data stream (ciphertext or plaintext) — to DMA S2MM ──────────
@@ -77,7 +77,7 @@ module xchacha20_poly1305 (
     output logic [15:0]  m_axis_tkeep,
     output logic         m_axis_tvalid,
     output logic         m_axis_tlast,
-    input  logic         m_axis_tready
+    input  wire         m_axis_tready
 );
 
     // RFC 8439 §2.5.1 r-clamp mask (little-endian 128-bit r).

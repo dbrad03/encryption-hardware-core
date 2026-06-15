@@ -24,24 +24,24 @@
 `default_nettype none
 
 module xor_stage (
-    input  logic         clk,
-    input  logic         rst_n,
+    input  wire         clk,
+    input  wire         rst_n,
 
     // Keystream slave — from chacha20_keystream.
     // tkeep is always 16'hFFFF; tlast on beat 3 of the last block.
-    input  logic [127:0] s_axis_ks_tdata,
-    input  logic  [15:0] s_axis_ks_tkeep,
-    input  logic         s_axis_ks_tvalid,
-    input  logic         s_axis_ks_tlast,
+    input  wire [127:0] s_axis_ks_tdata,
+    input  wire  [15:0] s_axis_ks_tkeep,
+    input  wire         s_axis_ks_tvalid,
+    input  wire         s_axis_ks_tlast,
     output logic         s_axis_ks_tready,
 
     // Plaintext slave — from user / top-level controller.
     // tkeep = 16'hFFFF for all non-final beats; (1 << N) - 1 for a final
     // N-byte beat.  Caller must zero-pad the last beat to 16 bytes.
-    input  logic [127:0] s_axis_pt_tdata,
-    input  logic  [15:0] s_axis_pt_tkeep,
-    input  logic         s_axis_pt_tvalid,
-    input  logic         s_axis_pt_tlast,
+    input  wire [127:0] s_axis_pt_tdata,
+    input  wire  [15:0] s_axis_pt_tkeep,
+    input  wire         s_axis_pt_tvalid,
+    input  wire         s_axis_pt_tlast,
     output logic         s_axis_pt_tready,
 
     // Ciphertext master — to poly1305_mac and/or user output path.
@@ -50,7 +50,7 @@ module xor_stage (
     output logic  [15:0] m_axis_ct_tkeep,
     output logic         m_axis_ct_tvalid,
     output logic         m_axis_ct_tlast,
-    input  logic         m_axis_ct_tready
+    input  wire         m_axis_ct_tready
 );
 
     // -----------------------------------------------------------------------

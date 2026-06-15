@@ -21,11 +21,11 @@
 `default_nettype none
 
 module hchacha20 (
-    input  logic         clk,
-    input  logic         rst_n,
-    input  logic [255:0] key,           // 256-bit key, byte 0 at [7:0]
-    input  logic [127:0] nonce_first16, // first 16 bytes of XChaCha20 nonce, byte 0 at [7:0]
-    input  logic         start,
+    input  wire         clk,
+    input  wire         rst_n,
+    input  wire [255:0] key,           // 256-bit key, byte 0 at [7:0]
+    input  wire [127:0] nonce_first16, // first 16 bytes of XChaCha20 nonce, byte 0 at [7:0]
+    input  wire         start,
     output logic [255:0] subkey,        // derived subkey, byte 0 at [7:0]
     output logic         done
 );

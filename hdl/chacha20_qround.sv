@@ -5,10 +5,10 @@
 `default_nettype none
 
 module chacha20_qround (
-    input  logic [31:0] a_in,
-    input  logic [31:0] b_in,
-    input  logic [31:0] c_in,
-    input  logic [31:0] d_in,
+    input  wire [31:0] a_in,
+    input  wire [31:0] b_in,
+    input  wire [31:0] c_in,
+    input  wire [31:0] d_in,
     output logic [31:0] a_out,
     output logic [31:0] b_out,
     output logic [31:0] c_out,

@@ -26,22 +26,22 @@
 `default_nettype none
 
 module chacha20_keystream (
-    input  logic         clk,
-    input  logic         rst_n,
+    input  wire         clk,
+    input  wire         rst_n,
 
     // Key and nonce — hold stable from start until done
-    input  logic [255:0] subkey,     // HChaCha20 output; byte 0 at [7:0]
+    input  wire [255:0] subkey,     // HChaCha20 output; byte 0 at [7:0]
     // nonce96: ChaCha20 nonce for this message.
     // For XChaCha20: {32'h0, xchacha_nonce[191:128]} packed as three LE 32-bit words.
     // Word 13 (bits [31:0])  = 32'h00000000
     // Word 14 (bits [63:32]) = nonce bytes 16-19 (LE)
     // Word 15 (bits [95:64]) = nonce bytes 20-23 (LE)
-    input  logic [95:0]  nonce96,
+    input  wire [95:0]  nonce96,
 
     // Control
-    input  logic [31:0]  start_ctr,  // counter value for first block
-    input  logic [31:0]  num_blocks, // number of 64-byte blocks to generate (≥1)
-    input  logic         start,      // one-cycle pulse to begin
+    input  wire [31:0]  start_ctr,  // counter value for first block
+    input  wire [31:0]  num_blocks, // number of 64-byte blocks to generate (≥1)
+    input  wire         start,      // one-cycle pulse to begin
     output logic         done,       // one-cycle pulse when last beat is accepted
 
     // Raw block output — valid for one cycle when each block computation finishes,
@@ -54,7 +54,7 @@ module chacha20_keystream (
     output logic [15:0]  m_axis_tkeep,
     output logic         m_axis_tvalid,
     output logic         m_axis_tlast,
-    input  logic         m_axis_tready
+    input  wire         m_axis_tready
 );
 
     // ChaCha20 constants: "expand 32-byte k"
