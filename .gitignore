@@ -1,5 +1,6 @@
 .venv/
 sim/sim_build/
+sim_build/
 sim/__pycache__/
 **/__pycache__/
 *.pyc

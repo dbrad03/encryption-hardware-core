@@ -148,3 +148,75 @@ def poly1305_tag_from_sv(msg: bytes, r_int: int, s_int: int) -> int:
         n = int.from_bytes(block, 'little') + (1 << (8 * len(block)))
         h = (h + n) * r_int % _P
     return (h + s_int) & ((1 << 128) - 1)
+
+
+# ---------------------------------------------------------------------------
+# XChaCha20-Poly1305 AEAD — RFC 8439 §2.8 framing over the XChaCha20 cipher
+# (draft-irtf-cfrg-xchacha-03 §2.3). This is the golden model for the
+# top-level hdl/xchacha20_poly1305.sv core: it mirrors the exact MAC framing
+# the hardware synthesizes — every Poly1305 block is a zero-padded full
+# 16-byte block, so the partial-block path in poly1305_mac is never used here.
+# ---------------------------------------------------------------------------
+
+
+def pad16(b: bytes) -> bytes:
+    """RFC 8439 §2.8 — zero-padding to the next 16-byte boundary."""
+    rem = len(b) % 16
+    return b'\x00' * (16 - rem) if rem else b''
+
+
+def _xchacha20_subkey_nonce(key: bytes, nonce24: bytes):
+    """
+    XChaCha20 setup: derive the HChaCha20 subkey and the 12-byte ChaCha20
+    nonce. The ChaCha20 nonce is 4 zero bytes followed by nonce[16:24]
+    (draft-irtf-cfrg-xchacha-03 §2.3).
+    """
+    assert len(key) == 32 and len(nonce24) == 24
+    subkey_words = hchacha20(key, nonce24[:16])
+    subkey = b''.join(w.to_bytes(4, 'little') for w in subkey_words)
+    chacha_nonce = b'\x00\x00\x00\x00' + nonce24[16:24]
+    return subkey, chacha_nonce
+
+
+def xchacha20_poly1305_mac_data(aad: bytes, ciphertext: bytes) -> bytes:
+    """
+    RFC 8439 §2.8 MAC input:
+        AAD | pad16(AAD) | ciphertext | pad16(ciphertext) |
+        le64(len(AAD)) | le64(len(ciphertext))
+    """
+    return (aad + pad16(aad) + ciphertext + pad16(ciphertext)
+            + len(aad).to_bytes(8, 'little')
+            + len(ciphertext).to_bytes(8, 'little'))
+
+
+def xchacha20_poly1305_encrypt(key: bytes, nonce24: bytes, aad: bytes,
+                               plaintext: bytes):
+    """
+    XChaCha20-Poly1305 seal. Returns (ciphertext, tag) with a 16-byte tag.
+    """
+    subkey, chacha_nonce = _xchacha20_subkey_nonce(key, nonce24)
+    # Poly1305 one-time key = first 32 bytes of the counter-0 keystream block.
+    poly_key = chacha20_keystream_bytes(subkey, 0, chacha_nonce, 1)[:32]
+    # Payload keystream starts at counter 1.
+    n_blocks = (len(plaintext) + 63) // 64
+    keystream = chacha20_keystream_bytes(subkey, 1, chacha_nonce, n_blocks)
+    ciphertext = bytes(p ^ k for p, k in zip(plaintext, keystream))
+    tag = poly1305_mac(xchacha20_poly1305_mac_data(aad, ciphertext), poly_key)
+    return ciphertext, tag
+
+
+def xchacha20_poly1305_decrypt(key: bytes, nonce24: bytes, aad: bytes,
+                               ciphertext: bytes, tag: bytes):
+    """
+    XChaCha20-Poly1305 open. Verifies the tag (constant-time-agnostic here)
+    and returns the plaintext on success, or None on authentication failure.
+    """
+    subkey, chacha_nonce = _xchacha20_subkey_nonce(key, nonce24)
+    poly_key = chacha20_keystream_bytes(subkey, 0, chacha_nonce, 1)[:32]
+    expected = poly1305_mac(xchacha20_poly1305_mac_data(aad, ciphertext),
+                            poly_key)
+    if expected != tag:
+        return None
+    n_blocks = (len(ciphertext) + 63) // 64
+    keystream = chacha20_keystream_bytes(subkey, 1, chacha_nonce, n_blocks)
+    return bytes(c ^ k for c, k in zip(ciphertext, keystream))
