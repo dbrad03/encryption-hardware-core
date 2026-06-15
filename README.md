@@ -14,10 +14,10 @@ suited to high-throughput, line-rate encryption.
 > simulation — primitives, the top-level encrypt/decrypt core (with AAD), and the
 > AXI-Lite control wrapper (**41/41 tests passing**), including the published
 > draft-irtf-cfrg-xchacha-03 §A.3 known-answer vector. It also synthesizes and
-> implements cleanly through Vivado 2025.1 for the Zybo Z7-20. First
-> implementation surfaced a real finding: the design currently closes only
-> **≈ 38 MHz** — Poly1305's single-cycle modular reduction is the bottleneck, and
-> pipelining it is the next optimization. See
+> implements through Vivado 2025.1 for the Zybo Z7-20. A Poly1305 pipelining pass
+> lifted the closed frequency from ~38 MHz to **≈ 81 MHz** (all tests still
+> passing); reaching 150 MHz needs deeper rework of *both* the Poly1305 multiply
+> and the ChaCha20 core (~90 MHz). See
 > [`docs/IMPLEMENTATION.md`](docs/IMPLEMENTATION.md), [Project
 > Status](#project-status), and [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
@@ -92,35 +92,40 @@ vector.
 
 | | Result |
 |---|---|
-| Area | 8,131 LUT (15%) · 6,059 FF (6%) · 84 DSP (38%) · 0 BRAM |
-| Timing @ 150 MHz | **not met** — Fmax ≈ **38 MHz** |
-| Bottleneck | `poly1305_mac` single-cycle modular reduction (~26 ns, 69 cascaded CARRY4) |
-| Power | ≈ 0.52 W (vectorless estimate) |
+| Area | 8,445 LUT (16%) · 6,792 FF (6%) · 100 DSP (45%) · 0 BRAM |
+| Timing @ 150 MHz | **not met** — Fmax ≈ **81 MHz** (after Poly1305 pipelining; was ~38 MHz) |
+| Limiting path | Poly1305 26×29 limb multiply (two cascaded DSP48E1); ChaCha20 core next at ~90 MHz |
+| Power | ≈ 0.36 W (vectorless estimate) |
 
-This is an honest first-pass result: the ChaCha20 datapath meets its 150 MHz
-half-round timing, but Poly1305's reduction is not yet pipelined for it. Full
-numbers, the critical-path analysis, and the fix plan are in
-[`docs/IMPLEMENTATION.md`](docs/IMPLEMENTATION.md). What remains: pipeline the
-Poly1305 reduction, the full Zybo PS+DMA block design / bitstream, and a host
-driver against the [register map](docs/REGISTER_MAP.md).
+A Poly1305 pipelining pass (per-limb sequential carry + registered multiply,
+bit-identical, 41/41 tests still pass) lifted Fmax from ~38 to ~81 MHz. Reaching
+150 MHz needs deeper, structural rework of **both** remaining limiters — the
+Poly1305 limb multiply *and* the ChaCha20 core (~90 MHz) — which is a separate
+decision, not yet done. Full numbers, the layered critical-path analysis, and the
+options are in [`docs/IMPLEMENTATION.md`](docs/IMPLEMENTATION.md). Also remaining:
+the full Zybo PS+DMA block design / bitstream and a host driver against the
+[register map](docs/REGISTER_MAP.md).
 
 ---
 
 ## Design highlights
 
-- **Pipelined ChaCha20 core at 150 MHz.** A full quarter-round does not close
-  timing in one cycle on Artix-7, so the core registers state every *half*
-  quarter-round (two ARX steps). One double-round = 4 cycles; 10 double-rounds +
-  load + output = **42 cycles per 64-byte block** (~228 MB/s).
+- **Pipelined ChaCha20 core.** A full quarter-round does not close timing in one
+  cycle on Artix-7, so the core registers state every *half* quarter-round (two
+  ARX steps). One double-round = 4 cycles; 10 double-rounds + load + output =
+  **42 cycles per 64-byte block**. (Measured: the half-round path is ~11 ns,
+  i.e. ~90 MHz on the −1 part — better than a full quarter-round but short of
+  150 MHz; reaching 150 would need per-ARX-step registering.)
 - **Rotations are free.** All four ChaCha20 rotation amounts are implemented as
   wire reorderings, consuming zero LUTs.
 - **Poly1305 in 5 × 26-bit limbs.** Each partial product fits in 52 bits and at
   most five accumulate per column (< 2^55), so the schoolbook multiply stays
-  inside 64-bit accumulators (mapped to 84 DSP48E1). Per-block latency is **8
-  cycles**. *Caveat:* the cross-limb carry-normalize + `2^130≡5` fold is
-  currently done in one cycle — a ~26 ns ripple that is the design's timing
-  bottleneck (see [implementation results](docs/IMPLEMENTATION.md)); pipelining
-  it is the next optimization.
+  inside 64-bit accumulators (DSP48E1). Carry propagation is **pipelined** — the
+  block-add, the `2^130≡5` reduction, and the multiply-accumulate are each spread
+  across cycles (~32 cycles/block) so no single cycle holds a long carry ripple.
+  The remaining limiter is the 26×29 limb multiply (two cascaded DSPs); narrowing
+  the limbs to one DSP per product is the next Poly1305 step (see
+  [implementation results](docs/IMPLEMENTATION.md)).
 - **Constant-time tag comparison.** A parallel XOR-reduce evaluates all 128 bits
   with no data-dependent branching; a `synthesis keep` attribute stops the tool
   from substituting a timing-variable equality primitive.

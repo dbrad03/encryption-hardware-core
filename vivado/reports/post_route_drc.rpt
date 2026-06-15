@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
-| Date         : Mon Jun 15 14:42:19 2026
+| Date         : Mon Jun 15 15:26:48 2026
 | Host         : darchb running 64-bit Arch Linux
 | Command      : report_drc -file /home/darchb/Projects/xchacha20-poly1305/vivado/reports/post_route_drc.rpt
 | Design       : xchacha20_poly1305_axil
@@ -24,13 +24,13 @@ Table of Contents
       Design limits: <entire design considered>
            Ruledeck: default
              Max checks: <unlimited>
-             Checks found: 336
+             Checks found: 401
 +--------+----------+------------------------+--------+
 | Rule   | Severity | Description            | Checks |
 +--------+----------+------------------------+--------+
-| DPIP-1 | Warning  | Input pipelining       | 167    |
-| DPOP-1 | Warning  | PREG Output pipelining | 84     |
-| DPOP-2 | Warning  | MREG Output pipelining | 84     |
+| DPIP-1 | Warning  | Input pipelining       | 200    |
+| DPOP-1 | Warning  | PREG Output pipelining | 100    |
+| DPOP-2 | Warning  | MREG Output pipelining | 100    |
 | ZPS7-1 | Warning  | PS7 block required     | 1      |
 +--------+----------+------------------------+--------+
 
@@ -608,267 +608,432 @@ Related violations: <none>
 
 DPIP-1#115 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__6 input u_core/u_poly/p_1_out__6/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__6 input u_core/u_poly/p_1_out__6/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#116 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__60 input u_core/u_poly/p_1_out__60/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__6 input u_core/u_poly/p_1_out__6/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#117 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__60 input u_core/u_poly/p_1_out__60/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__60 input u_core/u_poly/p_1_out__60/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#118 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__61 input u_core/u_poly/p_1_out__61/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__60 input u_core/u_poly/p_1_out__60/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#119 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__61 input u_core/u_poly/p_1_out__61/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__61 input u_core/u_poly/p_1_out__61/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#120 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__62 input u_core/u_poly/p_1_out__62/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__61 input u_core/u_poly/p_1_out__61/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#121 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__62 input u_core/u_poly/p_1_out__62/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__62 input u_core/u_poly/p_1_out__62/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#122 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__63 input u_core/u_poly/p_1_out__63/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__62 input u_core/u_poly/p_1_out__62/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#123 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__63 input u_core/u_poly/p_1_out__63/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__63 input u_core/u_poly/p_1_out__63/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#124 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__64 input u_core/u_poly/p_1_out__64/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__63 input u_core/u_poly/p_1_out__63/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#125 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__64 input u_core/u_poly/p_1_out__64/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__64 input u_core/u_poly/p_1_out__64/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#126 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__65 input u_core/u_poly/p_1_out__65/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__64 input u_core/u_poly/p_1_out__64/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#127 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__65 input u_core/u_poly/p_1_out__65/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__65 input u_core/u_poly/p_1_out__65/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#128 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__66 input u_core/u_poly/p_1_out__66/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__65 input u_core/u_poly/p_1_out__65/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#129 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__66 input u_core/u_poly/p_1_out__66/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__66 input u_core/u_poly/p_1_out__66/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#130 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__67 input u_core/u_poly/p_1_out__67/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__66 input u_core/u_poly/p_1_out__66/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#131 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__67 input u_core/u_poly/p_1_out__67/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__67 input u_core/u_poly/p_1_out__67/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#132 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__68 input u_core/u_poly/p_1_out__68/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__67 input u_core/u_poly/p_1_out__67/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#133 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__68 input u_core/u_poly/p_1_out__68/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__68 input u_core/u_poly/p_1_out__68/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#134 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__69 input u_core/u_poly/p_1_out__69/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__68 input u_core/u_poly/p_1_out__68/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#135 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__69 input u_core/u_poly/p_1_out__69/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__69 input u_core/u_poly/p_1_out__69/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#136 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__7 input u_core/u_poly/p_1_out__7/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__69 input u_core/u_poly/p_1_out__69/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#137 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__7 input u_core/u_poly/p_1_out__7/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__7 input u_core/u_poly/p_1_out__7/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#138 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__70 input u_core/u_poly/p_1_out__70/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__7 input u_core/u_poly/p_1_out__7/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#139 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__70 input u_core/u_poly/p_1_out__70/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__70 input u_core/u_poly/p_1_out__70/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#140 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__71 input u_core/u_poly/p_1_out__71/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__70 input u_core/u_poly/p_1_out__70/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#141 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__71 input u_core/u_poly/p_1_out__71/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__71 input u_core/u_poly/p_1_out__71/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#142 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__72 input u_core/u_poly/p_1_out__72/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__71 input u_core/u_poly/p_1_out__71/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#143 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__72 input u_core/u_poly/p_1_out__72/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__72 input u_core/u_poly/p_1_out__72/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#144 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__73 input u_core/u_poly/p_1_out__73/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__72 input u_core/u_poly/p_1_out__72/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#145 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__73 input u_core/u_poly/p_1_out__73/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__73 input u_core/u_poly/p_1_out__73/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#146 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__74 input u_core/u_poly/p_1_out__74/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__73 input u_core/u_poly/p_1_out__73/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#147 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__74 input u_core/u_poly/p_1_out__74/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__74 input u_core/u_poly/p_1_out__74/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#148 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__75 input u_core/u_poly/p_1_out__75/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__74 input u_core/u_poly/p_1_out__74/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#149 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__75 input u_core/u_poly/p_1_out__75/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__75 input u_core/u_poly/p_1_out__75/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#150 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__76 input u_core/u_poly/p_1_out__76/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__75 input u_core/u_poly/p_1_out__75/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#151 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__76 input u_core/u_poly/p_1_out__76/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__76 input u_core/u_poly/p_1_out__76/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#152 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__77 input u_core/u_poly/p_1_out__77/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__76 input u_core/u_poly/p_1_out__76/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#153 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__77 input u_core/u_poly/p_1_out__77/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__77 input u_core/u_poly/p_1_out__77/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#154 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__78 input u_core/u_poly/p_1_out__78/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__77 input u_core/u_poly/p_1_out__77/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#155 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__78 input u_core/u_poly/p_1_out__78/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__78 input u_core/u_poly/p_1_out__78/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#156 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__79 input u_core/u_poly/p_1_out__79/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__78 input u_core/u_poly/p_1_out__78/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#157 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__79 input u_core/u_poly/p_1_out__79/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__79 input u_core/u_poly/p_1_out__79/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#158 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__8 input u_core/u_poly/p_1_out__8/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__79 input u_core/u_poly/p_1_out__79/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#159 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__8 input u_core/u_poly/p_1_out__8/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__8 input u_core/u_poly/p_1_out__8/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#160 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__80 input u_core/u_poly/p_1_out__80/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__8 input u_core/u_poly/p_1_out__8/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#161 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__80 input u_core/u_poly/p_1_out__80/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__80 input u_core/u_poly/p_1_out__80/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#162 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__81 input u_core/u_poly/p_1_out__81/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__80 input u_core/u_poly/p_1_out__80/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#163 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__81 input u_core/u_poly/p_1_out__81/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__81 input u_core/u_poly/p_1_out__81/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#164 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__82 input u_core/u_poly/p_1_out__82/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__81 input u_core/u_poly/p_1_out__81/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#165 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__82 input u_core/u_poly/p_1_out__82/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__82 input u_core/u_poly/p_1_out__82/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#166 Warning
 Input pipelining  
-DSP u_core/u_poly/p_1_out__9 input u_core/u_poly/p_1_out__9/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/p_1_out__82 input u_core/u_poly/p_1_out__82/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#167 Warning
 Input pipelining  
+DSP u_core/u_poly/p_1_out__83 input u_core/u_poly/p_1_out__83/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#168 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__83 input u_core/u_poly/p_1_out__83/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#169 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__84 input u_core/u_poly/p_1_out__84/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#170 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__84 input u_core/u_poly/p_1_out__84/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#171 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__85 input u_core/u_poly/p_1_out__85/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#172 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__85 input u_core/u_poly/p_1_out__85/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#173 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__86 input u_core/u_poly/p_1_out__86/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#174 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__86 input u_core/u_poly/p_1_out__86/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#175 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__87 input u_core/u_poly/p_1_out__87/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#176 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__87 input u_core/u_poly/p_1_out__87/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#177 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__88 input u_core/u_poly/p_1_out__88/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#178 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__88 input u_core/u_poly/p_1_out__88/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#179 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__89 input u_core/u_poly/p_1_out__89/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#180 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__89 input u_core/u_poly/p_1_out__89/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#181 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__9 input u_core/u_poly/p_1_out__9/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#182 Warning
+Input pipelining  
 DSP u_core/u_poly/p_1_out__9 input u_core/u_poly/p_1_out__9/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#183 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__90 input u_core/u_poly/p_1_out__90/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#184 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__90 input u_core/u_poly/p_1_out__90/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#185 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__91 input u_core/u_poly/p_1_out__91/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#186 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__91 input u_core/u_poly/p_1_out__91/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#187 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__92 input u_core/u_poly/p_1_out__92/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#188 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__92 input u_core/u_poly/p_1_out__92/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#189 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__93 input u_core/u_poly/p_1_out__93/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#190 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__93 input u_core/u_poly/p_1_out__93/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#191 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__94 input u_core/u_poly/p_1_out__94/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#192 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__94 input u_core/u_poly/p_1_out__94/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#193 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__95 input u_core/u_poly/p_1_out__95/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#194 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__95 input u_core/u_poly/p_1_out__95/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#195 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__96 input u_core/u_poly/p_1_out__96/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#196 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__96 input u_core/u_poly/p_1_out__96/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#197 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__97 input u_core/u_poly/p_1_out__97/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#198 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__97 input u_core/u_poly/p_1_out__97/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#199 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__98 input u_core/u_poly/p_1_out__98/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#200 Warning
+Input pipelining  
+DSP u_core/u_poly/p_1_out__98 input u_core/u_poly/p_1_out__98/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPOP-1#1 Warning
@@ -1288,7 +1453,87 @@ Related violations: <none>
 
 DPOP-1#84 Warning
 PREG Output pipelining  
+DSP u_core/u_poly/p_1_out__83 output u_core/u_poly/p_1_out__83/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
+Related violations: <none>
+
+DPOP-1#85 Warning
+PREG Output pipelining  
+DSP u_core/u_poly/p_1_out__84 output u_core/u_poly/p_1_out__84/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
+Related violations: <none>
+
+DPOP-1#86 Warning
+PREG Output pipelining  
+DSP u_core/u_poly/p_1_out__85 output u_core/u_poly/p_1_out__85/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
+Related violations: <none>
+
+DPOP-1#87 Warning
+PREG Output pipelining  
+DSP u_core/u_poly/p_1_out__86 output u_core/u_poly/p_1_out__86/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
+Related violations: <none>
+
+DPOP-1#88 Warning
+PREG Output pipelining  
+DSP u_core/u_poly/p_1_out__87 output u_core/u_poly/p_1_out__87/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
+Related violations: <none>
+
+DPOP-1#89 Warning
+PREG Output pipelining  
+DSP u_core/u_poly/p_1_out__88 output u_core/u_poly/p_1_out__88/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
+Related violations: <none>
+
+DPOP-1#90 Warning
+PREG Output pipelining  
+DSP u_core/u_poly/p_1_out__89 output u_core/u_poly/p_1_out__89/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
+Related violations: <none>
+
+DPOP-1#91 Warning
+PREG Output pipelining  
 DSP u_core/u_poly/p_1_out__9 output u_core/u_poly/p_1_out__9/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
+Related violations: <none>
+
+DPOP-1#92 Warning
+PREG Output pipelining  
+DSP u_core/u_poly/p_1_out__90 output u_core/u_poly/p_1_out__90/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
+Related violations: <none>
+
+DPOP-1#93 Warning
+PREG Output pipelining  
+DSP u_core/u_poly/p_1_out__91 output u_core/u_poly/p_1_out__91/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
+Related violations: <none>
+
+DPOP-1#94 Warning
+PREG Output pipelining  
+DSP u_core/u_poly/p_1_out__92 output u_core/u_poly/p_1_out__92/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
+Related violations: <none>
+
+DPOP-1#95 Warning
+PREG Output pipelining  
+DSP u_core/u_poly/p_1_out__93 output u_core/u_poly/p_1_out__93/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
+Related violations: <none>
+
+DPOP-1#96 Warning
+PREG Output pipelining  
+DSP u_core/u_poly/p_1_out__94 output u_core/u_poly/p_1_out__94/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
+Related violations: <none>
+
+DPOP-1#97 Warning
+PREG Output pipelining  
+DSP u_core/u_poly/p_1_out__95 output u_core/u_poly/p_1_out__95/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
+Related violations: <none>
+
+DPOP-1#98 Warning
+PREG Output pipelining  
+DSP u_core/u_poly/p_1_out__96 output u_core/u_poly/p_1_out__96/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
+Related violations: <none>
+
+DPOP-1#99 Warning
+PREG Output pipelining  
+DSP u_core/u_poly/p_1_out__97 output u_core/u_poly/p_1_out__97/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
+Related violations: <none>
+
+DPOP-1#100 Warning
+PREG Output pipelining  
+DSP u_core/u_poly/p_1_out__98 output u_core/u_poly/p_1_out__98/P[47:0] is not pipelined (PREG=0). Pipelining the DSP48 output will improve performance and often saves power so it is suggested whenever possible to fully pipeline this function.  If this DSP48 function was inferred, it is suggested to describe an additional register stage after this function.  If the DSP48 was instantiated in the design, it is suggested to set the PREG attribute to 1.
 Related violations: <none>
 
 DPOP-2#1 Warning
@@ -1708,7 +1953,87 @@ Related violations: <none>
 
 DPOP-2#84 Warning
 MREG Output pipelining  
+DSP u_core/u_poly/p_1_out__83 multiplier stage u_core/u_poly/p_1_out__83/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
+Related violations: <none>
+
+DPOP-2#85 Warning
+MREG Output pipelining  
+DSP u_core/u_poly/p_1_out__84 multiplier stage u_core/u_poly/p_1_out__84/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
+Related violations: <none>
+
+DPOP-2#86 Warning
+MREG Output pipelining  
+DSP u_core/u_poly/p_1_out__85 multiplier stage u_core/u_poly/p_1_out__85/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
+Related violations: <none>
+
+DPOP-2#87 Warning
+MREG Output pipelining  
+DSP u_core/u_poly/p_1_out__86 multiplier stage u_core/u_poly/p_1_out__86/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
+Related violations: <none>
+
+DPOP-2#88 Warning
+MREG Output pipelining  
+DSP u_core/u_poly/p_1_out__87 multiplier stage u_core/u_poly/p_1_out__87/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
+Related violations: <none>
+
+DPOP-2#89 Warning
+MREG Output pipelining  
+DSP u_core/u_poly/p_1_out__88 multiplier stage u_core/u_poly/p_1_out__88/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
+Related violations: <none>
+
+DPOP-2#90 Warning
+MREG Output pipelining  
+DSP u_core/u_poly/p_1_out__89 multiplier stage u_core/u_poly/p_1_out__89/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
+Related violations: <none>
+
+DPOP-2#91 Warning
+MREG Output pipelining  
 DSP u_core/u_poly/p_1_out__9 multiplier stage u_core/u_poly/p_1_out__9/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
+Related violations: <none>
+
+DPOP-2#92 Warning
+MREG Output pipelining  
+DSP u_core/u_poly/p_1_out__90 multiplier stage u_core/u_poly/p_1_out__90/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
+Related violations: <none>
+
+DPOP-2#93 Warning
+MREG Output pipelining  
+DSP u_core/u_poly/p_1_out__91 multiplier stage u_core/u_poly/p_1_out__91/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
+Related violations: <none>
+
+DPOP-2#94 Warning
+MREG Output pipelining  
+DSP u_core/u_poly/p_1_out__92 multiplier stage u_core/u_poly/p_1_out__92/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
+Related violations: <none>
+
+DPOP-2#95 Warning
+MREG Output pipelining  
+DSP u_core/u_poly/p_1_out__93 multiplier stage u_core/u_poly/p_1_out__93/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
+Related violations: <none>
+
+DPOP-2#96 Warning
+MREG Output pipelining  
+DSP u_core/u_poly/p_1_out__94 multiplier stage u_core/u_poly/p_1_out__94/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
+Related violations: <none>
+
+DPOP-2#97 Warning
+MREG Output pipelining  
+DSP u_core/u_poly/p_1_out__95 multiplier stage u_core/u_poly/p_1_out__95/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
+Related violations: <none>
+
+DPOP-2#98 Warning
+MREG Output pipelining  
+DSP u_core/u_poly/p_1_out__96 multiplier stage u_core/u_poly/p_1_out__96/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
+Related violations: <none>
+
+DPOP-2#99 Warning
+MREG Output pipelining  
+DSP u_core/u_poly/p_1_out__97 multiplier stage u_core/u_poly/p_1_out__97/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
+Related violations: <none>
+
+DPOP-2#100 Warning
+MREG Output pipelining  
+DSP u_core/u_poly/p_1_out__98 multiplier stage u_core/u_poly/p_1_out__98/P[47:0] is not pipelined (MREG=0). Pipelining the multiplier function will improve performance and will save significant power so it is suggested whenever possible to fully pipeline this function.  If this multiplier was inferred, it is suggested to describe an additional register stage after this function.  If there is no registered adder/accumulator following the multiply function, two pipeline stages are suggested to allow both the MREG and PREG registers to be used.  If the DSP48 was instantiated in the design, it is suggested to set both the MREG and PREG attributes to 1 when performing multiply functions.
 Related violations: <none>
 
 ZPS7-1#1 Warning

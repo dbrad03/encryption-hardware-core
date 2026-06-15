@@ -6,23 +6,24 @@ produced by the scripted flow in [`../vivado/`](../vivado/).
 
 - **Tool:** Vivado 2025.1
 - **Target:** Digilent Zybo Z7-20 — Zynq-7020, `xc7z020clg400-1`
-- **Constraint:** single `clk_fast` at 150 MHz (6.667 ns), OOC (no I/O buffers)
+- **Constraint:** single `clk_fast` at 150 MHz (6.667 ns), OOC (no I/O buffers),
+  asynchronous reset false-pathed (see [Measurement notes](#measurement-notes))
 - **Reproduce:** `cd vivado && ./run.sh` (reports land in `vivado/reports/`)
 
 ## Headline
 
 | Metric | Result |
 |---|---|
-| Timing @ 150 MHz | **NOT met** — setup WNS = **−19.4 ns** |
-| Worst path | 26.0 ns, inside `poly1305_mac` (multi-limb modular reduction) |
-| Max achievable Fmax | **≈ 38 MHz** (1000 / 26.0 ns) |
-| Total On-Chip Power | ≈ **0.52 W** (0.41 W dynamic + 0.11 W static; *vectorless estimate*) |
+| Timing @ 150 MHz | **NOT met** — setup WNS = **−5.68 ns** |
+| Max achievable Fmax | **≈ 81 MHz** (was ~38 MHz before the Poly1305 pipelining) |
+| Limiting path | Poly1305 26×29 limb multiply (two cascaded DSP48E1) |
+| Total On-Chip Power | ≈ **0.36 W** (0.25 dynamic + 0.11 static; *vectorless estimate*) |
 
-The cipher datapath is functionally correct (41/41 RTL tests) and the **ChaCha20
-core meets the 150 MHz half-round timing it was designed for** — it does not
-appear in the worst paths. The current design is limited entirely by Poly1305
-(see [Critical path](#critical-path)). Closing 150 MHz is a pipelining task on
-that one block, tracked in [`ROADMAP.md`](ROADMAP.md).
+This reflects a **Poly1305 pipelining pass** (see [History](#history)): the
+single-cycle modular reduction and the multiply-accumulate were spread across
+cycles, lifting Fmax from ~38 MHz to ~81 MHz with all 41 RTL tests still passing.
+Closing 150 MHz fully is **not** achievable by Poly1305 work alone — the ChaCha20
+core is the next wall at ~90 MHz (see [Critical paths](#critical-paths-the-real-ceiling)).
 
 ## Utilization (post-route)
 
@@ -30,65 +31,64 @@ Device totals for `xc7z020`: 53,200 LUT · 106,400 FF · 220 DSP48E1 · 140 BRAM
 
 | Resource | Used | Device % |
 |---|---:|---:|
-| Slice LUTs | 8,131 | 15.3 % |
-| Slice registers (FF) | 6,059 | 5.7 % |
-| DSP48E1 | 84 | 38.2 % |
+| Slice LUTs | 8,445 | 15.9 % |
+| Slice registers (FF) | 6,792 | 6.4 % |
+| DSP48E1 | 100 | 45.5 % |
 | Block RAM | 0 | 0 % |
 
-### Per-module breakdown
+The Poly1305 pipelining added registers (FF 6,059 → 6,792) and DSPs (84 → 100,
+the registered-multiply restructure). All DSPs remain in `poly1305_mac`.
 
-| Instance | Module | LUTs | FFs | DSPs |
-|---|---|---:|---:|---:|
-| `u_core` | `xchacha20_poly1305` (AEAD core) | 8,024 | 5,372 | 84 |
-| ` u_hchacha` | `hchacha20` (+ ChaCha core) | 2,064 | 778 | 0 |
-| ` u_ks` | `chacha20_keystream` (+ ChaCha core) | 3,018 | 1,971 | 0 |
-| ` u_poly` | `poly1305_mac` | 2,505 | 1,252 | 84 |
-| ` u_tc` | `tag_compare` | 143 | 2 | 0 |
-| `(top glue)` | `xchacha20_poly1305_axil` | 108 | 687 | 0 |
+## Critical paths (the real ceiling)
 
-Notes:
-- Two full ChaCha20 cores are instantiated (one in `hchacha20`, one in
-  `chacha20_keystream`); together they account for most of the LUTs.
-- All 84 DSP48E1 are in `poly1305_mac` — the schoolbook `h·r` limb multiplies
-  *did* map to DSPs, so the timing problem is **not** missing DSPs (see below).
-- `xor_stage` is folded into the core glue (combinational, negligible area).
+After cleaning the measurement and pipelining Poly1305, the failing setup paths
+are layered. The worst path per region (from the routed checkpoint):
 
-## Critical path
+| Region | Worst slack @150 MHz | ~Fmax | What it is |
+|---|---:|---:|---|
+| `poly1305_mac` | −5.68 ns | ~81 MHz | `rl/h → pm_reg`: the 26×29 limb multiply = **2 cascaded DSP48E1 + fabric combine** (12.3 ns), combinational into the product register |
+| `chacha20_core` | −4.30 ns | ~90 MHz | `cur → cur`: one **half-round** (two chained 32-bit ARX adds) ≈ 11 ns |
+| output stream | −3.76 ns | — | `m_axis_tdata` paths under the nominal 2 ns `set_output_delay` — a constraint/integration artifact, not core logic |
 
-The worst path is entirely within `poly1305_mac`:
+**Honest correction:** an earlier note claimed the ChaCha20 core "meets 150 MHz."
+It does not — its half-round ARX path is ~11 ns (~90 MHz). The half-round
+registering chosen in `chacha20_core` is *better* than a full quarter-round, but
+still short of 150 MHz on this −1 part.
 
-```
-Source:      u_core/u_poly/last_latch_reg / h-accumulator
-Destination: u_core/u_poly/h_reg[4][23]
-Data Path Delay: 26.03 ns   (logic 16.5 ns, route 9.5 ns)
-Logic Levels:    80   (CARRY4 = 69, + a few LUTs)
-```
+### What it would take to reach 150 MHz
 
-Sixty-nine cascaded `CARRY4` blocks is a ~276-bit ripple: the Poly1305
-accumulator performs its **cross-limb carry-normalize and the `2^130 ≡ 5` fold
-in a single clock cycle**. That long carry chain — not the DSP multiply — is the
-26 ns path. Icarus simulation never caught it because it does not model gate/route
-delay; only synthesis surfaces it.
+Both of the real limiters need deeper, structural work (beyond the contained,
+bit-identical pipelining done this pass):
 
-**Fix (follow-on, not done here):** pipeline the reduction — propagate the limb
-carries / `×5` fold across multiple cycles (or use a carry-save accumulator), so
-no single cycle contains the full cross-limb ripple. This trades a few cycles of
-latency per block for a large Fmax gain and is the next optimization.
+1. **Poly1305 multiply (→ past ~90 MHz):** the 26-bit limbs force a 26×29
+   multiply that needs two DSP48E1 (the device multiplier is 25×18). Either
+   narrow the limbs (e.g. ~8 × 17-bit limbs so each product fits one DSP with its
+   internal pipeline register) or explicitly pipeline the two-DSP multiply.
+2. **ChaCha20 core (→ past ~90 MHz):** register *every* ARX step (quarter of a
+   quarter-round) instead of every half quarter-round — roughly doubles the
+   round cycle count for a higher Fmax.
 
-## Secondary note — reset recovery path
+Both are redesigns of verified modules and were deliberately left for a separate
+decision (this pass was scoped to Poly1305 + measurement cleanup, then reassess).
 
-The second-worst path (−7.2 ns) is a *recovery* check on `s_axi_aresetn` reaching
-a ChaCha core's async clear, and is **99 % routing**. This is largely an OOC
-artifact: with no clock/reset buffering inserted (no `BUFG`), a high-fanout async
-reset routes poorly. In a real Zynq design the PS-driven reset is synchronized and
-buffered; this path is expected to improve substantially after the full
-block-design integration and is not a design-logic limiter.
+## Measurement notes
 
-## Caveats
-
+- **Async reset false-pathed.** Every flop uses `negedge rst_n`. In OOC the
+  un-synchronized, huge-fanout reset is unbuffered and routed terribly, which
+  previously polluted the report with ~2,000 meaningless recovery violations
+  (a whole `async_default` path group). The XDC now does
+  `set_false_path -from [get_ports s_axi_aresetn]`; on real hardware the PS drives
+  a synchronized reset (Processor System Reset block), so this is the correct
+  model and the recovery group is gone.
 - **Power is vectorless** (Vivado default switching activity, *Medium*
   confidence) — indicative, not measured. A SAIF-driven figure from post-synth
   simulation is a future refinement.
-- **OOC**: no physical pins/IOSTANDARDs and nominal I/O delays; the meaningful
-  number is the worst register-to-register (intra-clock) path, which is the
-  Poly1305 path above.
+- **OOC**: no physical pins/IOSTANDARDs; the `m_axis`/`s_axis` I/O delays are
+  nominal placeholders, so the output-path slack above is not a real logic limit.
+
+## History
+
+| Pass | WNS @150 MHz | Fmax | Change |
+|---|---:|---:|---|
+| Initial | −19.4 ns | ~38 MHz | first OOC implementation |
+| Poly1305 pipelining | −5.68 ns | ~81 MHz | per-limb sequential carry (LOAD/REDUCE) + registered multiply (ABSORB); reset false-pathed; 41/41 tests pass |

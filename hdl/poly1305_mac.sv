@@ -18,8 +18,23 @@
 //   Each partial product is ≤ (2^26)² = 2^52; at most five products
 //   accumulate per column → max 5·2^52 < 2^55, well within 64 bits.
 //
-// Per-block latency: 1 (LOAD) + 5 (ABSORB) + 2 (REDUCE) = 8 cycles.
-// At 150 MHz, a 1500-byte message (94 blocks) finishes in ~752 cycles (~5 µs).
+// ── Timing: carry propagation is SEQUENTIAL (one limb per cycle) ─────────────
+// The block-add (h + b) and the mod-(2^130−5) reduction are multi-limb carry
+// propagations.  Doing a full 130-bit carry chain combinationally in one cycle
+// is a ~26 ns path (it caps the design at ~38 MHz — see docs/IMPLEMENTATION.md).
+// Instead each carry sweep walks one 26-bit limb per cycle, so no cycle holds
+// more than a single ~56-bit add.  The arithmetic is bit-identical to the
+// earlier single-cycle version (a carry-propagate add split across cycles with a
+// registered carry yields the same sum); only the latency changes.
+//
+// The h×r multiply is likewise split: each row registers its 5 products (DSP
+// output register) one cycle, then accumulates them the next, so a DSP multiply
+// and a 64-bit fabric add never share a cycle.
+//
+// Per-block latency:
+//   1 (accept) + 10 (LADD+LFOLD) + 10 (ABSORB MUL/ADD) + 11 (REDUCE) ≈ 32 cycles.
+// The AEAD top sees this only as later tready/tag_valid (AXI-Stream handshake),
+// so no top-level change is needed.
 //
 // tready is asserted in IDLE and deasserted as soon as a beat is accepted.
 // Combinational logic uses module-level wires (Icarus-compatible style).
@@ -51,9 +66,13 @@ module poly1305_mac (
     // Types
     // -----------------------------------------------------------------------
     localparam int LW = 26;   // limb width
-    localparam int IW = 64;   // partial-product accumulator width
+    localparam int IW = 64;   // partial-product / carry accumulator width
 
-    typedef enum logic [2:0] { IDLE, LOAD, ABSORB, REDUCE, FINALIZE, DONE } fsm_e;
+    // FSM.  LADD/LFOLD implement h += padded_block; R0SWEEP/R0FOLD/R1SWEEP
+    // implement the mod-(2^130−5) reduction after the h×r multiply.
+    typedef enum logic [3:0] {
+        IDLE, LADD, LFOLD, ABSMUL, ABSADD, R0SWEEP, R0FOLD, R1SWEEP, FINALIZE, DONE
+    } fsm_e;
     fsm_e fsm;
 
     // -----------------------------------------------------------------------
@@ -67,7 +86,13 @@ module poly1305_mac (
     logic [15:0]    keep_latch;
     logic           last_latch;
     logic [IW-1:0]  prod [5];  // per-column partial-product sums
-    logic [2:0]     step;      // ABSORB/REDUCE step counter
+    logic [IW-1:0]  pm   [5];  // registered products for the current ABSORB row
+    logic [2:0]     step;      // ABSORB row counter (0..4)
+    logic [2:0]     li;        // limb index for sequential carry sweeps (0..4)
+    logic [IW-1:0]  cy;        // running carry between limbs in a sweep
+
+    // Combinational sweep temporary (used within a single cycle).
+    logic [IW-1:0]  swp;
 
     // -----------------------------------------------------------------------
     // Combinational: block padding → blk[129:0]
@@ -117,110 +142,66 @@ module poly1305_mac (
         end
     end
 
-    // -----------------------------------------------------------------------
-    // Combinational: LOAD — carry-add h + blk across 5 limbs, then fold
-    // the overflow from limb 4 back into limb 0 (2^130 ≡ 5 mod p).
-    // Written without local variables for Icarus compatibility.
-    // -----------------------------------------------------------------------
-    logic [IW-1:0] lc0, lc1, lc2, lc3, lc4;  // raw carry sums per limb
-    assign lc0 = IW'(h[0]) + IW'(blk[ 0 +: LW]);
-    assign lc1 = IW'(h[1]) + IW'(blk[LW +: LW]) + IW'(lc0 >> LW);
-    assign lc2 = IW'(h[2]) + IW'(blk[2*LW +: LW]) + IW'(lc1 >> LW);
-    assign lc3 = IW'(h[3]) + IW'(blk[3*LW +: LW]) + IW'(lc2 >> LW);
-    assign lc4 = IW'(h[4]) + IW'(blk[4*LW +: LW]) + IW'(lc3 >> LW);
-    // Fold lc4's overflow: carry * 2^130 ≡ carry * 5 (mod p).
-    // carry ∈ {0,1} so 5*carry ≤ 5; propagate the resulting carry chain.
-    logic [IW-1:0] lc4_carry;
-    logic [IW-1:0] lf0, lf1, lf2, lf3, lf4;
-    assign lc4_carry = lc4 >> LW;
-    assign lf0 = IW'(lc0[LW-1:0]) + lc4_carry + (lc4_carry << 2);
-    assign lf1 = IW'(lc1[LW-1:0]) + IW'(lf0 >> LW);
-    assign lf2 = IW'(lc2[LW-1:0]) + IW'(lf1 >> LW);
-    assign lf3 = IW'(lc3[LW-1:0]) + IW'(lf2 >> LW);
-    assign lf4 = IW'(lc4[LW-1:0]) + IW'(lf3 >> LW);
+    // Per-limb view of the padded block (constant bases → Icarus-safe).
+    wire [LW-1:0] blk_l [5];
+    genvar gb;
+    generate
+        for (gb = 0; gb < 5; gb++) begin : gen_blk_limb
+            assign blk_l[gb] = blk[gb*LW +: LW];
+        end
+    endgenerate
 
     // -----------------------------------------------------------------------
-    // Combinational: ABSORB — one row of h×r per cycle
-    // Fully unrolled 5×5 product table, muxed by step.
-    // Wrapping terms (col ≥ 5) use 5·r instead of r.
+    // Combinational: ABSORB product terms — one row of h×r per cycle.
+    // Fully unrolled 5×5 product table, muxed by step; wrapping terms (col ≥ 5)
+    // use 5·r instead of r.  These are the *products only* (no accumulate); they
+    // are registered into pm[] (DSP output register) so the multiply and the
+    // 64-bit accumulate never share a clock cycle — that combined path was the
+    // ~14.5 ns critical path after the reduction was pipelined.
     // -----------------------------------------------------------------------
-    logic [IW-1:0] ap [5];   // absorb_prod: updated prod[] for this step
+    logic [IW-1:0] pt [5];   // product terms for this step
 
     always_comb begin
-        for (int i = 0; i < 5; i++) ap[i] = prod[i];
+        for (int i = 0; i < 5; i++) pt[i] = '0;
         case (step)
             3'd0: begin  // row h[0]
-                ap[0] = prod[0] + IW'(h[0]) * IW'(rl[0]);
-                ap[1] = prod[1] + IW'(h[0]) * IW'(rl[1]);
-                ap[2] = prod[2] + IW'(h[0]) * IW'(rl[2]);
-                ap[3] = prod[3] + IW'(h[0]) * IW'(rl[3]);
-                ap[4] = prod[4] + IW'(h[0]) * IW'(rl[4]);
+                pt[0] = IW'(h[0]) * IW'(rl[0]);
+                pt[1] = IW'(h[0]) * IW'(rl[1]);
+                pt[2] = IW'(h[0]) * IW'(rl[2]);
+                pt[3] = IW'(h[0]) * IW'(rl[3]);
+                pt[4] = IW'(h[0]) * IW'(rl[4]);
             end
             3'd1: begin  // row h[1]  (j=4 wraps: col=5 → 0, use 5·r[4])
-                ap[0] = prod[0] + IW'(h[1]) * IW'(r5l[4]);
-                ap[1] = prod[1] + IW'(h[1]) * IW'(rl[0]);
-                ap[2] = prod[2] + IW'(h[1]) * IW'(rl[1]);
-                ap[3] = prod[3] + IW'(h[1]) * IW'(rl[2]);
-                ap[4] = prod[4] + IW'(h[1]) * IW'(rl[3]);
+                pt[0] = IW'(h[1]) * IW'(r5l[4]);
+                pt[1] = IW'(h[1]) * IW'(rl[0]);
+                pt[2] = IW'(h[1]) * IW'(rl[1]);
+                pt[3] = IW'(h[1]) * IW'(rl[2]);
+                pt[4] = IW'(h[1]) * IW'(rl[3]);
             end
             3'd2: begin  // row h[2]  (j≥3 wraps)
-                ap[0] = prod[0] + IW'(h[2]) * IW'(r5l[3]);
-                ap[1] = prod[1] + IW'(h[2]) * IW'(r5l[4]);
-                ap[2] = prod[2] + IW'(h[2]) * IW'(rl[0]);
-                ap[3] = prod[3] + IW'(h[2]) * IW'(rl[1]);
-                ap[4] = prod[4] + IW'(h[2]) * IW'(rl[2]);
+                pt[0] = IW'(h[2]) * IW'(r5l[3]);
+                pt[1] = IW'(h[2]) * IW'(r5l[4]);
+                pt[2] = IW'(h[2]) * IW'(rl[0]);
+                pt[3] = IW'(h[2]) * IW'(rl[1]);
+                pt[4] = IW'(h[2]) * IW'(rl[2]);
             end
             3'd3: begin  // row h[3]  (j≥2 wraps)
-                ap[0] = prod[0] + IW'(h[3]) * IW'(r5l[2]);
-                ap[1] = prod[1] + IW'(h[3]) * IW'(r5l[3]);
-                ap[2] = prod[2] + IW'(h[3]) * IW'(r5l[4]);
-                ap[3] = prod[3] + IW'(h[3]) * IW'(rl[0]);
-                ap[4] = prod[4] + IW'(h[3]) * IW'(rl[1]);
+                pt[0] = IW'(h[3]) * IW'(r5l[2]);
+                pt[1] = IW'(h[3]) * IW'(r5l[3]);
+                pt[2] = IW'(h[3]) * IW'(r5l[4]);
+                pt[3] = IW'(h[3]) * IW'(rl[0]);
+                pt[4] = IW'(h[3]) * IW'(rl[1]);
             end
             3'd4: begin  // row h[4]  (j≥1 wraps)
-                ap[0] = prod[0] + IW'(h[4]) * IW'(r5l[1]);
-                ap[1] = prod[1] + IW'(h[4]) * IW'(r5l[2]);
-                ap[2] = prod[2] + IW'(h[4]) * IW'(r5l[3]);
-                ap[3] = prod[3] + IW'(h[4]) * IW'(r5l[4]);
-                ap[4] = prod[4] + IW'(h[4]) * IW'(rl[0]);
+                pt[0] = IW'(h[4]) * IW'(r5l[1]);
+                pt[1] = IW'(h[4]) * IW'(r5l[2]);
+                pt[2] = IW'(h[4]) * IW'(r5l[3]);
+                pt[3] = IW'(h[4]) * IW'(r5l[4]);
+                pt[4] = IW'(h[4]) * IW'(rl[0]);
             end
             default: ; // no-op
         endcase
     end
-
-    // -----------------------------------------------------------------------
-    // Combinational: REDUCE pass 0 — carry chain + mod-(2^130−5) fold
-    // 2^130 ≡ 5 (mod 2^130−5), so the overflow from limb 4 is multiplied by 5.
-    // -----------------------------------------------------------------------
-    logic [IW-1:0] r0t0, r0t1, r0t2, r0t3, r0t4; // carry-chain temps
-    logic [IW-1:0] r0top;                           // overflow from limb 4
-    logic [IW-1:0] r0p [5];                         // updated prod after fold
-
-    assign r0t0  = prod[0];
-    assign r0t1  = prod[1] + (r0t0 >> LW);
-    assign r0t2  = prod[2] + (r0t1 >> LW);
-    assign r0t3  = prod[3] + (r0t2 >> LW);
-    assign r0t4  = prod[4] + (r0t3 >> LW);
-    assign r0top = r0t4 >> LW;
-    // 5·top = top + 4·top = top + (top << 2)
-    assign r0p[0] = IW'(r0t0[LW-1:0]) + r0top + (r0top << 2);
-    assign r0p[1] = IW'(r0t1[LW-1:0]);
-    assign r0p[2] = IW'(r0t2[LW-1:0]);
-    assign r0p[3] = IW'(r0t3[LW-1:0]);
-    assign r0p[4] = IW'(r0t4[LW-1:0]);
-
-    // -----------------------------------------------------------------------
-    // Combinational: REDUCE pass 1 — final carry sweep → h limbs
-    // -----------------------------------------------------------------------
-    logic [IW-1:0] r1c0, r1c1, r1c2, r1c3, r1c4;  // carry sums
-    assign r1c0 = prod[0];
-    assign r1c1 = prod[1] + (r1c0 >> LW);
-    assign r1c2 = prod[2] + (r1c1 >> LW);
-    assign r1c3 = prod[3] + (r1c2 >> LW);
-    assign r1c4 = prod[4] + (r1c3 >> LW);
-    // r1c4 >> LW could still be non-zero after the first fold; it is negligible
-    // for well-formed inputs and is consumed by the next block's LOAD addition
-    // or discarded at FINALIZE (which truncates to 128 bits anyway).
 
     // -----------------------------------------------------------------------
     // Combinational: FINALIZE — (h + s) mod 2^128
@@ -233,7 +214,7 @@ module poly1305_mac (
     assign fin_hps  = {1'b0, fin_h128} + {1'b0, s_latch};
 
     // -----------------------------------------------------------------------
-    // FSM — register updates only; all combinational logic is above
+    // FSM
     // -----------------------------------------------------------------------
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -241,6 +222,8 @@ module poly1305_mac (
             tag_valid     <= 1'b0;
             s_axis_tready <= 1'b0;
             step          <= '0;
+            li            <= '0;
+            cy            <= '0;
             tag           <= '0;
             s_latch       <= '0;
             data_latch    <= '0;
@@ -251,6 +234,7 @@ module poly1305_mac (
                 rl[i]   <= '0;
                 r5l[i]  <= '0;
                 prod[i] <= '0;
+                pm[i]   <= '0;
             end
         end else begin
             tag_valid <= 1'b0;
@@ -260,7 +244,6 @@ module poly1305_mac (
                 // ---- IDLE -----------------------------------------------
                 // Assert tready.  On the accepted beat, latch block data and
                 // key material; pre-compute 5·r for the reduction fold.
-                // h[] is 0 here — zeroed by reset or by DONE.
                 IDLE: begin
                     s_axis_tready <= 1'b1;
                     if (s_axis_tvalid) begin
@@ -271,60 +254,126 @@ module poly1305_mac (
                         s_latch       <= s;
                         rl[0] <= r[  25:  0];  rl[1] <= r[  51: 26];
                         rl[2] <= r[  77: 52];  rl[3] <= r[ 103: 78];
-                        rl[4] <= r[ 127:104];  // r is 128-bit; limb 4 = r[127:104] (24 bits)
+                        rl[4] <= r[ 127:104];  // r limb 4 = r[127:104] (24 bits)
                         // 5·r synthesises as shift-add: 5·x = x + (x<<2)
                         r5l[0] <= (LW+3)'(5) * r[  25:  0];
                         r5l[1] <= (LW+3)'(5) * r[  51: 26];
                         r5l[2] <= (LW+3)'(5) * r[  77: 52];
                         r5l[3] <= (LW+3)'(5) * r[ 103: 78];
                         r5l[4] <= (LW+3)'(5) * r[ 127:104];
-                        fsm    <= LOAD;
+                        li     <= '0;
+                        cy     <= '0;
+                        fsm    <= LADD;
                     end
                 end
 
-                // ---- LOAD -----------------------------------------------
-                // h = h + padded_block  (via lf0..lf4 carry+fold chain).
-                LOAD: begin
-                    h[0] <= lf0[LW-1:0];  h[1] <= lf1[LW-1:0];
-                    h[2] <= lf2[LW-1:0];  h[3] <= lf3[LW-1:0];
-                    h[4] <= lf4[LW-1:0];
-                    for (int i = 0; i < 5; i++) prod[i] <= '0;
-                    step <= '0;
-                    fsm  <= ABSORB;
+                // ---- LADD -----------------------------------------------
+                // Sequential h + padded_block: one limb/cycle.
+                //   swp = h[li] + blk_limb[li] + carry
+                // After limb 4, `cy` holds the overflow above 2^130.
+                LADD: begin
+                    swp   = IW'(h[li]) + IW'(blk_l[li]) + cy;
+                    h[li] <= swp[LW-1:0];
+                    cy    <= swp >> LW;
+                    if (li == 3'd4) begin
+                        li  <= '0;
+                        fsm <= LFOLD;
+                    end else begin
+                        li <= li + 3'd1;
+                    end
                 end
 
-                // ---- ABSORB ---------------------------------------------
-                // Five-step schoolbook h×r.  ap[] is mux-selected by step.
-                ABSORB: begin
-                    for (int i = 0; i < 5; i++) prod[i] <= ap[i];
+                // ---- LFOLD ----------------------------------------------
+                // Fold the overflow (2^130 ≡ 5) into limb 0, then propagate the
+                // resulting carry forward one limb/cycle.
+                LFOLD: begin
+                    if (li == 3'd0)
+                        swp = IW'(h[0]) + cy + (cy << 2);   // + 5·overflow
+                    else
+                        swp = IW'(h[li]) + cy;
+                    h[li] <= swp[LW-1:0];
+                    cy    <= swp >> LW;
+                    if (li == 3'd4) begin
+                        // h now holds (h_prev + block) mod p; start the multiply.
+                        for (int i = 0; i < 5; i++) prod[i] <= '0;
+                        step <= '0;
+                        li   <= '0;
+                        cy   <= '0;
+                        fsm  <= ABSMUL;
+                    end else begin
+                        li <= li + 3'd1;
+                    end
+                end
+
+                // ---- ABSMUL ---------------------------------------------
+                // Schoolbook h×r, row `step`: register the 5 products (DSP
+                // output register).  Multiply only — no accumulate this cycle.
+                ABSMUL: begin
+                    for (int i = 0; i < 5; i++) pm[i] <= pt[i];
+                    fsm <= ABSADD;
+                end
+
+                // ---- ABSADD ---------------------------------------------
+                // Accumulate row `step`'s registered products into prod[].
+                // The 64-bit add is isolated from the multiply (separate cycle).
+                ABSADD: begin
+                    for (int i = 0; i < 5; i++) prod[i] <= prod[i] + pm[i];
                     if (step == 3'd4) begin
                         step <= '0;
-                        fsm  <= REDUCE;
+                        li   <= '0;
+                        cy   <= '0;
+                        fsm  <= R0SWEEP;
                     end else begin
                         step <= step + 3'd1;
+                        fsm  <= ABSMUL;
                     end
                 end
 
-                // ---- REDUCE ---------------------------------------------
-                // Step 0: carry chain + fold  (r0p → prod).
-                // Step 1: final sweep          (r1c → h).
-                REDUCE: begin
-                    if (step == 3'd0) begin
-                        for (int i = 0; i < 5; i++) prod[i] <= r0p[i];
-                        step <= 3'd1;
+                // ---- R0SWEEP --------------------------------------------
+                // Reduction pass 0, carry sweep: normalize prod limbs one/cycle.
+                //   swp = prod[li] + carry ; prod[li] = swp[25:0] ; carry = swp>>26
+                // After limb 4, `cy` holds the overflow above 2^130.
+                R0SWEEP: begin
+                    swp      = prod[li] + cy;
+                    prod[li] <= IW'(swp[LW-1:0]);
+                    cy       <= swp >> LW;
+                    if (li == 3'd4) begin
+                        li  <= '0;
+                        fsm <= R0FOLD;
                     end else begin
-                        h[0] <= r1c0[LW-1:0];  h[1] <= r1c1[LW-1:0];
-                        h[2] <= r1c2[LW-1:0];  h[3] <= r1c3[LW-1:0];
-                        h[4] <= r1c4[LW-1:0];
-                        step <= '0;
+                        li <= li + 3'd1;
+                    end
+                end
+
+                // ---- R0FOLD ---------------------------------------------
+                // Fold the overflow ×5 into limb 0 (kept full-width; the next
+                // sweep re-normalizes).  2^130 ≡ 5 (mod 2^130−5).
+                R0FOLD: begin
+                    prod[0] <= prod[0] + cy + (cy << 2);
+                    cy      <= '0;
+                    li      <= '0;
+                    fsm     <= R1SWEEP;
+                end
+
+                // ---- R1SWEEP --------------------------------------------
+                // Reduction pass 1, final carry sweep → h limbs.
+                R1SWEEP: begin
+                    swp   = prod[li] + cy;
+                    h[li] <= swp[LW-1:0];
+                    cy    <= swp >> LW;
+                    if (li == 3'd4) begin
+                        li <= '0;
+                        cy <= '0;
                         if (last_latch)
                             fsm <= FINALIZE;
                         else begin
-                            // More blocks to follow; re-enter IDLE to accept
+                            // More blocks to follow; re-enter IDLE to accept the
                             // next beat.  h[] is preserved, r/s_latch intact.
                             s_axis_tready <= 1'b1;
                             fsm           <= IDLE;
                         end
+                    end else begin
+                        li <= li + 3'd1;
                     end
                 end
 

@@ -37,20 +37,28 @@ All seven datapath modules are implemented and unit-tested:
 - [x] **`vivado/`** — scripted, project-less Tcl synth+impl (`build.tcl`,
   `run.sh`) targeting the Zybo Z7-20 (`xc7z020clg400-1`), Vivado 2025.1, with
   committed utilization / timing / power / DRC reports in `vivado/reports/`.
-- [x] **Numbers captured** in [`IMPLEMENTATION.md`](IMPLEMENTATION.md): 8.1k LUT /
-  6.1k FF / 84 DSP, ~0.52 W (vectorless).
+- [x] **Numbers captured** in [`IMPLEMENTATION.md`](IMPLEMENTATION.md).
+- [x] **Poly1305 pipelining pass** — per-limb sequential carry (LOAD/REDUCE) +
+  registered multiply (ABSORB), async-reset false-pathed. **Fmax ~38 → ~81 MHz**,
+  bit-identical, 41/41 tests pass. Current area 8.4k LUT / 6.8k FF / 100 DSP,
+  ~0.36 W (vectorless).
 
 ## Remaining work
 
-### 1. Pipeline the Poly1305 reduction *(timing fix — next up)*
+### 1. Reach 150 MHz — deeper timing closure *(needs a decision)*
 
-First implementation does **not** meet 150 MHz: Fmax ≈ **38 MHz**, limited by a
-~26 ns single-cycle path in `poly1305_mac` (cross-limb carry-normalize + the
-`2^130 ≡ 5` fold; 69 cascaded CARRY4). The ChaCha20 core meets its 150 MHz
-half-round timing and is *not* the limiter. Fix: spread the carry/normalize/fold
-across cycles (or use a carry-save accumulator) so no single cycle holds the full
-ripple — trades a little per-block latency for a large Fmax gain. Must keep the
-41/41 RTL tests green and re-run the Vivado flow to confirm closure.
+The Poly1305 pipelining pass got the design to **~81 MHz**. Two real limiters
+remain, both requiring structural rework of verified modules (so they were gated
+behind a reassessment rather than done blindly):
+
+- **Poly1305 limb multiply (~81 MHz):** the 26-bit limbs force a 26×29 multiply =
+  two cascaded DSP48E1. Narrow the limbs (≈ 8 × 17-bit so each product fits one
+  DSP + its pipeline register) or explicitly pipeline the two-DSP multiply.
+- **ChaCha20 core (~90 MHz):** the half-round ARX path is ~11 ns. Register *every*
+  ARX step (quarter of a quarter-round) instead of every half quarter-round.
+
+A more realistic near-term target may be ~90 MHz (nudge Poly1305 just past the
+ChaCha core) rather than a full 150 MHz rebuild. Decide before investing.
 
 ### 2. Full Zybo Z7-20 bring-up *(the deferred block design — do not forget)*
 

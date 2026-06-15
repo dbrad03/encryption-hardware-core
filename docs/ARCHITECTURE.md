@@ -190,30 +190,35 @@ also be folded by × 5, not dropped).
 
 ### FSM and latency
 
+Carry propagation is **pipelined** so no single cycle holds a long carry ripple
+(the original single-cycle reduction was a ~26 ns / ~38 MHz path):
+
 ```
-IDLE  → accept a beat (tready high in IDLE)
-LOAD  → h += b_padded, fold top carry          (1 cycle)
-ABSORB→ one row of the h × r multiply per step  (5 cycles)
-REDUCE→ carry sweep + mod-(2^130−5) fold        (2 cycles)
-        ↳ more blocks?  back to IDLE
-        ↳ last block?   FINALIZE
+IDLE     → accept a beat (tready high in IDLE)
+LADD     → h += b_padded, one limb/cycle                       (5 cycles)
+LFOLD    → fold the 2^130≡5 overflow, propagate one limb/cycle  (5 cycles)
+ABSMUL/  → h × r: per row, register the 5 DSP products (MUL) then
+ABSADD     accumulate them (ADD) — multiply and wide add never share a cycle
+                                                                (5 × 2 = 10 cycles)
+R0SWEEP/ → mod-(2^130−5) reduction: carry sweep, fold ×5, final
+R0FOLD/    sweep — one limb/cycle                                (≈ 11 cycles)
+R1SWEEP
+        ↳ more blocks?  back to IDLE     ↳ last block?  FINALIZE
 FINALIZE → tag = (h + s) mod 2^128; pulse tag_valid
 ```
 
-Per-block latency: 1 + 5 + 2 = **8 cycles**. A 1500-byte message (94 blocks)
-finishes in ~752 cycles (~5 µs at 150 MHz).
-
-Combinational helpers use module-level wires rather than `always_comb` blocks
-with function calls, for clean Icarus Verilog compatibility.
+Per-block latency ≈ **32 cycles**. The arithmetic is bit-identical to a
+single-cycle version (a carry-propagate add split across cycles yields the same
+sum); only latency changes, and the AEAD top absorbs it via the AXI-Stream
+handshake. Combinational helpers use module-level wires for Icarus compatibility.
 
 > **Timing finding (synthesis).** Out-of-context implementation
-> ([`IMPLEMENTATION.md`](IMPLEMENTATION.md)) shows this module — not the ChaCha
-> core — is the design's critical path. The cross-limb carry-normalize and the
-> `2^130 ≡ 5` fold are performed in a *single* cycle, producing a ~26 ns ripple
-> (69 cascaded CARRY4) that caps the design at ≈ 38 MHz. Functional simulation
-> (Icarus) does not model delay, so this only appears post-synthesis. Pipelining
-> the reduction across cycles (or moving to a carry-save accumulator) is the
-> planned fix; the limb multiplies already map cleanly to DSP48E1.
+> ([`IMPLEMENTATION.md`](IMPLEMENTATION.md)) first showed this module as the
+> critical path (~26 ns single-cycle reduction, ~38 MHz). The pipelining above
+> lifted the design to **~81 MHz**; the remaining Poly1305 limiter is the 26×29
+> limb multiply (two cascaded DSP48E1). Note the ChaCha20 core is close behind at
+> **~90 MHz** (its half-round ARX path), so reaching 150 MHz needs structural
+> work on *both* — see [`IMPLEMENTATION.md`](IMPLEMENTATION.md).
 
 ---
 

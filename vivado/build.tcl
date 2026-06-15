@@ -48,9 +48,12 @@ write_checkpoint -force $here/post_route.dcp
 # Reports (committed artifacts)
 # ---------------------------------------------------------------------------
 report_utilization     -hierarchical -file $rpt/post_route_utilization.rpt
-report_timing_summary  -max_paths 10 -file $rpt/post_route_timing.rpt
+report_timing_summary  -max_paths 20 -file $rpt/post_route_timing.rpt
 report_power                          -file $rpt/post_route_power.rpt
 report_drc                            -file $rpt/post_route_drc.rpt
+# Wider worst-path list for attributing the failing setup endpoints by module.
+report_timing -setup -nworst 1 -max_paths 30 -input_pins \
+    -file $rpt/post_route_worst_setup.rpt
 
 # ---------------------------------------------------------------------------
 # Headline numbers to stdout
