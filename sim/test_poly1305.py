@@ -206,16 +206,62 @@ async def test_backpressure(dut):
     dut._log.info("backpressure OK")
 
 
+@cocotb.test()
+async def test_many_groups(dut):
+    """Long messages spanning many rᴺ groups (group size N=4)."""
+    import random
+    await setup(dut)
+    rng = random.Random(0x9999)
+    for nblocks in (5, 8, 9, 12, 13, 20, 31):
+        key = bytes(rng.randrange(256) for _ in range(16))
+        r   = int.from_bytes(poly1305_clamp(key), 'little')
+        s   = rng.randrange(1 << 128)
+        msg = bytes(rng.randrange(256) for _ in range(16 * nblocks))
+        got = await drive_poly1305(dut, r, s, msg, timeout=20000)
+        exp = poly1305_tag_from_sv(msg, r, s)
+        assert got == exp, f"nblocks={nblocks}: {got:#034x} != {exp:#034x}"
+    dut._log.info("many groups OK")
+
+
+@cocotb.test()
+async def test_tail_lengths(dut):
+    """Every final-group size g=1..N, including across multiple groups and with
+    a partial final block."""
+    import random
+    await setup(dut)
+    rng = random.Random(0x5151)
+    # block counts 1..8 exercise tail g = 1,2,3,4,1,2,3,4
+    for nblocks in (1, 2, 3, 4, 5, 6, 7, 8):
+        key = bytes(rng.randrange(256) for _ in range(16))
+        r   = int.from_bytes(poly1305_clamp(key), 'little')
+        s   = rng.randrange(1 << 128)
+        msg = bytes(rng.randrange(256) for _ in range(16 * nblocks))
+        got = await drive_poly1305(dut, r, s, msg, timeout=20000)
+        exp = poly1305_tag_from_sv(msg, r, s)
+        assert got == exp, f"nblocks={nblocks}: {got:#034x} != {exp:#034x}"
+    # partial final block spanning >1 group (tail block is partial)
+    for total in (16 * 5 + 7, 16 * 8 + 1, 16 * 6 + 15):
+        key = bytes(rng.randrange(256) for _ in range(16))
+        r   = int.from_bytes(poly1305_clamp(key), 'little')
+        s   = rng.randrange(1 << 128)
+        msg = bytes(rng.randrange(256) for _ in range(total))
+        got = await drive_poly1305(dut, r, s, msg, timeout=20000)
+        exp = poly1305_tag_from_sv(msg, r, s)
+        assert got == exp, f"total={total}: {got:#034x} != {exp:#034x}"
+    dut._log.info("tail lengths OK")
+
+
 def poly1305_runner():
     sim     = os.getenv("SIM", "icarus")
-    sources = [proj_path / "hdl" / "poly1305_mac.sv"]
+    sources = [proj_path / "hdl" / "poly1305_modmul.sv",
+               proj_path / "hdl" / "poly1305_mac.sv"]
     from cocotb_tools.runner import get_runner
     runner = get_runner(sim)
     runner.build(
         sources=sources,
         hdl_toplevel="poly1305_mac",
         always=True,
-        build_args=["-Wall"],
+        build_args=["-Wall", "-g2012"],
         timescale=("1ns", "1ps"),
         waves=True,
     )

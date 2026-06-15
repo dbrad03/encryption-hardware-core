@@ -368,6 +368,7 @@ def runner():
         hdl / "chacha20_core.sv",
         hdl / "hchacha20.sv",
         hdl / "chacha20_keystream.sv",
+        hdl / "poly1305_modmul.sv",
         hdl / "poly1305_mac.sv",
         hdl / "xor_stage.sv",
         hdl / "tag_compare.sv",

@@ -1,29 +1,28 @@
 // poly1305_modmul.sv
 // Feed-forward pipelined modular multiplier: c = (a · b) mod (2^130 − 5).
 //
-// Throughput engine for the rᴺ-parallel Poly1305 (see poly1305_mac.sv): fully
-// pipelined, initiation interval = 1 (accepts a new operand pair every cycle),
-// fixed latency LAT cycles.  Operands and result are 130-bit, represented as
+// Throughput engine for the rᴺ-parallel Poly1305.  Initiation interval = 1
+// (a new operand pair every cycle), fixed latency LAT.  130-bit operands/result,
 // 5 × 26-bit limbs internally.
 //
-// Math:
-//   a·b = Σ_{k=0..8} cs[k]·2^(26k),  cs[k] = Σ_{i+j=k} a_i·b_j  (≤ 5·2^52 < 2^55)
-//   2^(26k) ≡ 5·2^(26(k−5)) (mod 2^130−5) for k≥5, so the high columns fold ×5:
-//     fc[m] = cs[m] + 5·cs[m+5]      (m=0..4, cs[9]=0)
-//   then a carry-normalise to five 26-bit limbs with a final ×5 fold of the
-//   overflow above 2^130.
+// Pipeline — every stage is ONE multiply, OR ≤2 *narrow* parallel adds (no stage
+// mixes a multiply with an add, and no stage has a long carry chain):
+//   s0  register operand limbs
+//   s1  25 limb products  a_i·b_j               (multiply only)
+//   s2a pairwise column-term adds               (parallel, 1 add)
+//   s2b combine partials → 9 column sums cs[]   (≤2 adds)
+//   s3a five_hi[m] = 5·cs[m+5]                   (1 add: x + x<<2)
+//   s3b fold high columns: fc[m] = cs[m]+five_hi (1 add)  → 5 limbs, ≤2^59
+//   norm[0..NI-1]  "split + parallel fold-add" carry-normalise (≤2 adds/stage):
+//        new[m] = lo(L[m]) + ( m==0 ? 5·hi(L[4]) : hi(L[m-1]) )
+//      where lo=bits[25:0], hi=bits above 26.  2^130 ≡ 5 folds hi(L[4]) into
+//      limb 0.  Each stage moves every carry one limb; NI stages fully reduce.
 //
-// The result is reduced to < 2^130 (lazy — it may not be the canonical < p).
-// That is fine as a multiply input; the caller performs one canonical reduction
-// (conditional subtract of p) before the final (h + s) mod 2^128.
-//
-// NOTE: this first cut keeps the carry-normalise as one combinational stage for
-// clarity/correctness; it is split for timing once verified.
+// Result is < 2^130 (lazy — not necessarily < p); the caller canonicalises once
+// before the final (h + s) mod 2^128.
 `default_nettype none
 
-module poly1305_modmul #(
-    parameter int LW = 26
-) (
+module poly1305_modmul (
     input  wire          clk,
     input  wire          rst_n,
     input  wire          in_valid,
@@ -32,119 +31,110 @@ module poly1305_modmul #(
     output logic         out_valid,
     output logic [129:0] c
 );
-    localparam int PW = 2*LW;       // product width (52)
-    localparam int CW = PW + 3;     // column-sum width (≤5 products, +3 → 55)
-    localparam int FW = 64;         // fold / carry accumulator width
+    localparam int LW = 26;
+    localparam int NI = 9;            // normalise iterations (carries ripple 1 limb each)
+    localparam int LAT = 6 + NI;      // total pipeline depth
+    localparam int NW = 60;           // normalise limb width
 
-    // -----------------------------------------------------------------------
-    // Limb views of the inputs (constant slices → Icarus-safe)
-    // -----------------------------------------------------------------------
+    // ---- operand limbs ----------------------------------------------------
     wire [LW-1:0] al [5];
     wire [LW-1:0] bl [5];
     genvar gi;
     generate
-        for (gi = 0; gi < 5; gi++) begin : gen_limbs
+        for (gi = 0; gi < 5; gi++) begin : g_limb
             assign al[gi] = a[gi*LW +: LW];
             assign bl[gi] = b[gi*LW +: LW];
         end
     endgenerate
 
-    // -----------------------------------------------------------------------
-    // Stage 0 — register inputs
-    // -----------------------------------------------------------------------
-    logic [LW-1:0] al0 [5], bl0 [5];
-    logic          v0;
+    // ---- pipeline registers ----------------------------------------------
+    logic [LW-1:0] al0 [5], bl0 [5];          // s0
+    logic [51:0]   p1 [5][5];                 // s1: products
+    logic [55:0]   pa [9][3];                 // s2a: column partials (≤3 per col)
+    logic [55:0]   cs [9];                    // s2b: column sums
+    logic [55:0]   csl [5];                   // s3a: cs[0..4] passed forward
+    logic [59:0]   fhi [4];                   // s3a: 5·cs[5..8]
+    logic [NW-1:0] norm [NI+1][5];            // normalise pipeline
+    logic [LAT-1:0] vsr;                      // valid shift register
 
-    // -----------------------------------------------------------------------
-    // Stage 1 — 25 limb products
-    // -----------------------------------------------------------------------
-    logic [PW-1:0] p1 [5][5];
-    logic          v1;
+    // limb split helpers
+    function automatic [LW-1:0] lo(input logic [NW-1:0] x); return x[LW-1:0];          endfunction
+    function automatic [NW-1:0] hi(input logic [NW-1:0] x); return x >> LW;            endfunction
 
-    // -----------------------------------------------------------------------
-    // Stage 2 — column sums cs[0..8]
-    // -----------------------------------------------------------------------
-    logic [CW-1:0] cs2 [9];
-    logic [CW-1:0] cs_tmp [9];   // blocking accumulator (combinational, per cycle)
-    logic          v2;
-
-    // -----------------------------------------------------------------------
-    // Stage 3 — high-column fold ×5  → fc[0..4]
-    // -----------------------------------------------------------------------
-    logic [FW-1:0] fc3 [5];
-    logic          v3;
-
-    // -----------------------------------------------------------------------
-    // Stage 4 — carry-normalise + final ×5 fold  → c
-    // -----------------------------------------------------------------------
-    // Carry-normalise five (possibly wide) limbs to 26-bit limbs, folding the
-    // overflow above 2^130 back in as ×5 (2^130 ≡ 5).  The fold can itself
-    // overflow, so three sweeps are needed to guarantee a result < 2^130:
-    //   sweep 1 normalises fc; sweeps 2–3 fold the (shrinking) top carry ×5.
-    function automatic [129:0] norm_fold(input logic [FW-1:0] f0, f1, f2, f3, f4);
-        logic [FW-1:0] t, cy, top;
-        logic [LW-1:0] l0, l1, l2, l3, l4;
-        integer pass;
-        // sweep 1: normalise the wide columns
-        t = f0;       l0 = t[LW-1:0]; cy = t >> LW;
-        t = f1 + cy;  l1 = t[LW-1:0]; cy = t >> LW;
-        t = f2 + cy;  l2 = t[LW-1:0]; cy = t >> LW;
-        t = f3 + cy;  l3 = t[LW-1:0]; cy = t >> LW;
-        t = f4 + cy;  l4 = t[LW-1:0]; top = t >> LW;
-        // sweeps 2–3: fold top·5 into limb 0 and re-propagate
-        for (pass = 0; pass < 2; pass++) begin
-            t = FW'(l0) + top + (top << 2);  l0 = t[LW-1:0]; cy = t >> LW;
-            t = FW'(l1) + cy;                l1 = t[LW-1:0]; cy = t >> LW;
-            t = FW'(l2) + cy;                l2 = t[LW-1:0]; cy = t >> LW;
-            t = FW'(l3) + cy;                l3 = t[LW-1:0]; cy = t >> LW;
-            t = FW'(l4) + cy;                l4 = t[LW-1:0]; top = t >> LW;
-        end
-        return {l4, l3, l2, l1, l0};
-    endfunction
-
-    integer i, j, k;
+    integer i, j;
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            v0 <= 1'b0; v1 <= 1'b0; v2 <= 1'b0; v3 <= 1'b0; out_valid <= 1'b0;
-            c  <= '0;
+            vsr <= '0;
         end else begin
-            // Stage 0: register operands
-            v0 <= in_valid;
-            for (i = 0; i < 5; i++) begin
-                al0[i] <= al[i];
-                bl0[i] <= bl[i];
-            end
+            vsr <= {vsr[LAT-2:0], in_valid};
 
-            // Stage 1: products
-            v1 <= v0;
+            // s0
+            for (i = 0; i < 5; i++) begin al0[i] <= al[i]; bl0[i] <= bl[i]; end
+
+            // s1: products (multiply only)
             for (i = 0; i < 5; i++)
                 for (j = 0; j < 5; j++)
                     p1[i][j] <= al0[i] * bl0[j];
 
-            // Stage 2: column sums (i+j == k).  Accumulate combinationally into
-            // a blocking temp, then register — a non-blocking accumulate in the
-            // loop would not sum (each <= reads the stale value).
-            v2 <= v1;
-            for (k = 0; k < 9; k++) cs_tmp[k] = '0;
-            for (i = 0; i < 5; i++)
-                for (j = 0; j < 5; j++)
-                    cs_tmp[i+j] = cs_tmp[i+j] + CW'(p1[i][j]);
-            for (k = 0; k < 9; k++) cs2[k] <= cs_tmp[k];
+            // s2a: pairwise column-term adds (each ≤1 add, all parallel)
+            pa[0][0] <= p1[0][0];
+            pa[1][0] <= p1[0][1] + p1[1][0];
+            pa[2][0] <= p1[0][2] + p1[1][1];  pa[2][1] <= p1[2][0];
+            pa[3][0] <= p1[0][3] + p1[1][2];  pa[3][1] <= p1[2][1] + p1[3][0];
+            pa[4][0] <= p1[0][4] + p1[1][3];  pa[4][1] <= p1[2][2] + p1[3][1];  pa[4][2] <= p1[4][0];
+            pa[5][0] <= p1[1][4] + p1[2][3];  pa[5][1] <= p1[3][2] + p1[4][1];
+            pa[6][0] <= p1[2][4] + p1[3][3];  pa[6][1] <= p1[4][2];
+            pa[7][0] <= p1[3][4] + p1[4][3];
+            pa[8][0] <= p1[4][4];
 
-            // Stage 3: fold high columns ×5 (5·x = x + x<<2)
-            v3 <= v2;
-            for (k = 0; k < 5; k++) begin
-                if (k < 4)
-                    fc3[k] <= FW'(cs2[k]) + FW'(cs2[k+5]) + (FW'(cs2[k+5]) << 2);
-                else
-                    fc3[k] <= FW'(cs2[k]);
-            end
+            // s2b: combine partials → column sums (≤2 adds)
+            cs[0] <= pa[0][0];
+            cs[1] <= pa[1][0];
+            cs[2] <= pa[2][0] + pa[2][1];
+            cs[3] <= pa[3][0] + pa[3][1];
+            cs[4] <= pa[4][0] + pa[4][1] + pa[4][2];
+            cs[5] <= pa[5][0] + pa[5][1];
+            cs[6] <= pa[6][0] + pa[6][1];
+            cs[7] <= pa[7][0];
+            cs[8] <= pa[8][0];
 
-            // Stage 4: normalise + final fold
-            out_valid <= v3;
-            c <= norm_fold(fc3[0], fc3[1], fc3[2], fc3[3], fc3[4]);
+            // s3a: 5·cs_high (= x + x<<2, one add) + carry cs_low forward
+            for (i = 0; i < 5; i++) csl[i] <= cs[i];
+            for (i = 0; i < 4; i++) fhi[i] <= 60'(cs[i+5]) + (60'(cs[i+5]) << 2);
+
+            // s3b: fold high columns ×5 into low limbs → norm[0] (one add)
+            norm[0][0] <= NW'(csl[0]) + NW'(fhi[0]);
+            norm[0][1] <= NW'(csl[1]) + NW'(fhi[1]);
+            norm[0][2] <= NW'(csl[2]) + NW'(fhi[2]);
+            norm[0][3] <= NW'(csl[3]) + NW'(fhi[3]);
+            norm[0][4] <= NW'(csl[4]);
         end
     end
+
+    // ---- normalise pipeline: NI iterations of split + parallel fold-add ----
+    genvar it;
+    generate
+        for (it = 0; it < NI; it++) begin : g_norm
+            always_ff @(posedge clk or negedge rst_n) begin
+                if (!rst_n) begin
+                    norm[it+1][0] <= '0; norm[it+1][1] <= '0; norm[it+1][2] <= '0;
+                    norm[it+1][3] <= '0; norm[it+1][4] <= '0;
+                end else begin
+                    // limb 0 folds the overflow above 2^130 (≡ ×5)
+                    norm[it+1][0] <= NW'(lo(norm[it][0]))
+                                   + hi(norm[it][4]) + (hi(norm[it][4]) << 2);
+                    norm[it+1][1] <= NW'(lo(norm[it][1])) + hi(norm[it][0]);
+                    norm[it+1][2] <= NW'(lo(norm[it][2])) + hi(norm[it][1]);
+                    norm[it+1][3] <= NW'(lo(norm[it][3])) + hi(norm[it][2]);
+                    norm[it+1][4] <= NW'(lo(norm[it][4])) + hi(norm[it][3]);
+                end
+            end
+        end
+    endgenerate
+
+    assign out_valid = vsr[LAT-1];
+    assign c = { norm[NI][4][LW-1:0], norm[NI][3][LW-1:0], norm[NI][2][LW-1:0],
+                 norm[NI][1][LW-1:0], norm[NI][0][LW-1:0] };
 
 endmodule
 `default_nettype wire

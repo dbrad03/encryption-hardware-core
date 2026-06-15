@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
-| Date         : Mon Jun 15 15:26:41 2026
+| Date         : Mon Jun 15 19:06:38 2026
 | Host         : darchb running 64-bit Arch Linux
 | Command      : report_utilization -hierarchical -file /home/darchb/Projects/xchacha20-poly1305/vivado/reports/post_route_utilization.rpt
 | Design       : xchacha20_poly1305_axil
@@ -19,21 +19,23 @@ Table of Contents
 1. Utilization by Hierarchy
 ---------------------------
 
-+-----------------------------+-------------------------------+------------+------------+---------+------+------+--------+--------+------------+
-|           Instance          |             Module            | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
-+-----------------------------+-------------------------------+------------+------------+---------+------+------+--------+--------+------------+
-| xchacha20_poly1305_axil     |                         (top) |       8445 |       8445 |       0 |    0 | 6792 |      0 |      0 |        100 |
-|   (xchacha20_poly1305_axil) |                         (top) |        108 |        108 |       0 |    0 |  687 |      0 |      0 |          0 |
-|   u_core                    |            xchacha20_poly1305 |       8338 |       8338 |       0 |    0 | 6105 |      0 |      0 |        100 |
-|     (u_core)                |            xchacha20_poly1305 |        307 |        307 |       0 |    0 | 1368 |      0 |      0 |          0 |
-|     u_hchacha               |                     hchacha20 |       2063 |       2063 |       0 |    0 |  778 |      0 |      0 |          0 |
-|       core                  |                 chacha20_core |       2063 |       2063 |       0 |    0 |  778 |      0 |      0 |          0 |
-|     u_ks                    |            chacha20_keystream |       3037 |       3037 |       0 |    0 | 1971 |      0 |      0 |          0 |
-|       (u_ks)                |            chacha20_keystream |        593 |        593 |       0 |    0 |  585 |      0 |      0 |          0 |
-|       core                  | chacha20_core__parameterized0 |       2444 |       2444 |       0 |    0 | 1386 |      0 |      0 |          0 |
-|     u_poly                  |                  poly1305_mac |       2771 |       2771 |       0 |    0 | 1985 |      0 |      0 |        100 |
-|     u_tc                    |                   tag_compare |        158 |        158 |       0 |    0 |    2 |      0 |      0 |          0 |
-+-----------------------------+-------------------------------+------------+------------+---------+------+------+--------+--------+------------+
++-----------------------------+-------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+|           Instance          |             Module            | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs  | RAMB36 | RAMB18 | DSP Blocks |
++-----------------------------+-------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+| xchacha20_poly1305_axil     |                         (top) |       9869 |       9833 |       0 |   36 | 10862 |      0 |      0 |        100 |
+|   (xchacha20_poly1305_axil) |                         (top) |        104 |        104 |       0 |    0 |   687 |      0 |      0 |          0 |
+|   u_core                    |            xchacha20_poly1305 |       9769 |       9733 |       0 |   36 | 10175 |      0 |      0 |        100 |
+|     (u_core)                |            xchacha20_poly1305 |        307 |        307 |       0 |    0 |  1368 |      0 |      0 |          0 |
+|     u_hchacha               |                     hchacha20 |       2063 |       2063 |       0 |    0 |   778 |      0 |      0 |          0 |
+|       core                  |                 chacha20_core |       2063 |       2063 |       0 |    0 |   778 |      0 |      0 |          0 |
+|     u_ks                    |            chacha20_keystream |       3039 |       3039 |       0 |    0 |  1971 |      0 |      0 |          0 |
+|       (u_ks)                |            chacha20_keystream |        595 |        595 |       0 |    0 |   585 |      0 |      0 |          0 |
+|       core                  | chacha20_core__parameterized0 |       2444 |       2444 |       0 |    0 |  1386 |      0 |      0 |          0 |
+|     u_poly                  |                  poly1305_mac |       4208 |       4172 |       0 |   36 |  6055 |      0 |      0 |        100 |
+|       (u_poly)              |                  poly1305_mac |        449 |        449 |       0 |    0 |  1608 |      0 |      0 |          0 |
+|       u_modmul              |               poly1305_modmul |       3759 |       3723 |       0 |   36 |  4447 |      0 |      0 |        100 |
+|     u_tc                    |                   tag_compare |        149 |        149 |       0 |    0 |     2 |      0 |      0 |          0 |
++-----------------------------+-------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
 * Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
 
 
