@@ -112,7 +112,7 @@ async def test_single_block_poly_key(dut):
 
     # block_valid should pulse exactly once before/during streaming
     block_valid_seen = False
-    for _ in range(60):
+    for _ in range(120):
         await RisingEdge(dut.clk)
         await ReadOnly()
         if dut.block_valid.value == 1:

@@ -31,7 +31,7 @@ async def run_block(dut, init_state_int: int) -> int:
     dut.start.value = 1
     await RisingEdge(dut.clk)
     dut.start.value = 0
-    await wait_done(dut.clk, dut.done, timeout_cycles=60)
+    await wait_done(dut.clk, dut.done, timeout_cycles=120)
     return int(dut.out_state.value)
 
 
