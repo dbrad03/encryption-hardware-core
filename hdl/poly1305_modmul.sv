@@ -33,7 +33,7 @@ module poly1305_modmul (
 );
     localparam int LW = 26;
     localparam int NI = 9;            // normalise iterations (carries ripple 1 limb each)
-    localparam int LAT = 6 + NI;      // total pipeline depth
+    localparam int LAT = 8 + NI;      // total pipeline depth (s0 + 3 mult + 2 col + 2 fold + NI)
     localparam int NW = 60;           // normalise limb width
 
     // ---- operand limbs ----------------------------------------------------
@@ -49,7 +49,12 @@ module poly1305_modmul (
 
     // ---- pipeline registers ----------------------------------------------
     logic [LW-1:0] al0 [5], bl0 [5];          // s0
-    logic [51:0]   p1 [5][5];                 // s1: products
+    // 26×26 limb product done as 4 single-DSP 13×13 sub-products + a pipelined
+    // combine, so no DSP cascade spills a slow add into fabric:
+    logic [25:0]   sll [5][5], slh [5][5], shl [5][5], shh [5][5]; // s1a sub-products
+    logic [26:0]   smid [5][5];               // s1b: slh+shl
+    logic [25:0]   shh1 [5][5], sll1 [5][5];  // s1b: carried forward
+    logic [51:0]   p1 [5][5];                 // s1c: assembled products
     logic [55:0]   pa [9][3];                 // s2a: column partials (≤3 per col)
     logic [55:0]   cs [9];                    // s2b: column sums
     logic [55:0]   csl [5];                   // s3a: cs[0..4] passed forward
@@ -71,10 +76,27 @@ module poly1305_modmul (
             // s0
             for (i = 0; i < 5; i++) begin al0[i] <= al[i]; bl0[i] <= bl[i]; end
 
-            // s1: products (multiply only)
+            // s1a: 13×13 sub-products — one DSP each, multiply only
+            for (i = 0; i < 5; i++)
+                for (j = 0; j < 5; j++) begin
+                    sll[i][j] <= al0[i][12:0]  * bl0[j][12:0];
+                    slh[i][j] <= al0[i][12:0]  * bl0[j][25:13];
+                    shl[i][j] <= al0[i][25:13] * bl0[j][12:0];
+                    shh[i][j] <= al0[i][25:13] * bl0[j][25:13];
+                end
+
+            // s1b: middle term (1 add); carry hh/ll forward
+            for (i = 0; i < 5; i++)
+                for (j = 0; j < 5; j++) begin
+                    smid[i][j] <= slh[i][j] + shl[i][j];
+                    shh1[i][j] <= shh[i][j];
+                    sll1[i][j] <= sll[i][j];
+                end
+
+            // s1c: assemble  a·b = hh·2^26 + mid·2^13 + ll  ({hh,ll} concat free, 1 add)
             for (i = 0; i < 5; i++)
                 for (j = 0; j < 5; j++)
-                    p1[i][j] <= al0[i] * bl0[j];
+                    p1[i][j] <= {shh1[i][j], sll1[i][j]} + (52'(smid[i][j]) << 13);
 
             // s2a: pairwise column-term adds (each ≤1 add, all parallel)
             pa[0][0] <= p1[0][0];
