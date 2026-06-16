@@ -69,36 +69,27 @@ async def drive_poly1305(dut, r_int: int, s_int: int, msg: bytes,
         keep    = tkeep_for_len(len(chunk)) if is_last else 0xFFFF
         beats.append((data, keep, is_last))
 
+    # r/s are held inputs for the whole MAC (set each beat, after FallingEdge).
     for idx, (data, keep, is_last) in enumerate(beats):
-        # Optional inter-beat gap before polling for tready
+        # Optional inter-beat gap (tvalid deasserted).
         if idx > 0 and extra_gap_cycles > 0:
             await ClockCycles(dut.clk, extra_gap_cycles)
 
-        # Step 1: poll at ReadOnly until the DUT asserts tready (= IDLE state).
-        # tvalid is 0 here so the DUT stays in IDLE.
-        for _ in range(timeout):
-            await RisingEdge(dut.clk)
-            await ReadOnly()
-            if dut.s_axis_tready.value:
-                break
-        else:
-            raise AssertionError(f"tready never asserted for beat {idx}")
-
-        # Step 2: present the beat at the next falling edge.
-        # Falling edge = active region between rising edges, safe to write.
+        # Assert the beat (tvalid first — a master must not wait on tready), then
+        # wait for the handshake.  The lane engine raises tready only once it
+        # reaches RUN (after the power precompute), so tvalid must lead.
         await FallingEdge(dut.clk)
-        dut.r.value             = r_int   # latch key inputs on first beat too
+        dut.r.value             = r_int
         dut.s.value             = s_int
         dut.s_axis_tdata.value  = data
         dut.s_axis_tkeep.value  = keep
         dut.s_axis_tlast.value  = int(is_last)
         dut.s_axis_tvalid.value = 1
-
-        # Step 3: one rising edge — the DUT (in IDLE, tready=1) sees tvalid=1
-        # and accepts the beat; tready NBAs to 0 at the end of this timestep.
+        await ReadOnly()
+        if not dut.s_axis_tready.value:
+            await RisingEdge(dut.s_axis_tready)
         await RisingEdge(dut.clk)
 
-        # Step 4: deassert tvalid at the next falling edge.
         await FallingEdge(dut.clk)
         dut.s_axis_tvalid.value = 0
 

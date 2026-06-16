@@ -28,6 +28,7 @@ module poly1305_modmul (
     input  wire          in_valid,
     input  wire [129:0]  a,
     input  wire [129:0]  b,
+    input  wire [129:0]  add_in,   // optional addend: result = (a·b + add_in) mod p
     output logic         out_valid,
     output logic [129:0] c
 );
@@ -61,6 +62,8 @@ module poly1305_modmul (
     logic [59:0]   fhi [4];                   // s3a: 5·cs[5..8]
     logic [NW-1:0] norm [NI+1][5];            // normalise pipeline
     logic [LAT-1:0] vsr;                      // valid shift register
+    // addend aligned to the s3b fold stage (7 register stages from the input)
+    logic [129:0]  add_dl [7];
 
     // limb split helpers
     function automatic [LW-1:0] lo(input logic [NW-1:0] x); return x[LW-1:0];          endfunction
@@ -72,6 +75,10 @@ module poly1305_modmul (
             vsr <= '0;
         end else begin
             vsr <= {vsr[LAT-2:0], in_valid};
+
+            // align the addend to the fold stage (s3b)
+            add_dl[0] <= add_in;
+            for (i = 1; i < 7; i++) add_dl[i] <= add_dl[i-1];
 
             // s0
             for (i = 0; i < 5; i++) begin al0[i] <= al[i]; bl0[i] <= bl[i]; end
@@ -124,12 +131,13 @@ module poly1305_modmul (
             for (i = 0; i < 5; i++) csl[i] <= cs[i];
             for (i = 0; i < 4; i++) fhi[i] <= 60'(cs[i+5]) + (60'(cs[i+5]) << 2);
 
-            // s3b: fold high columns ×5 into low limbs → norm[0] (one add)
-            norm[0][0] <= NW'(csl[0]) + NW'(fhi[0]);
-            norm[0][1] <= NW'(csl[1]) + NW'(fhi[1]);
-            norm[0][2] <= NW'(csl[2]) + NW'(fhi[2]);
-            norm[0][3] <= NW'(csl[3]) + NW'(fhi[3]);
-            norm[0][4] <= NW'(csl[4]);
+            // s3b: fold high columns ×5 into low limbs, AND add the (aligned)
+            // addend's limbs → norm[0].  ≤2 adds per limb.
+            norm[0][0] <= NW'(csl[0]) + NW'(fhi[0]) + NW'(add_dl[6][ 0 +: LW]);
+            norm[0][1] <= NW'(csl[1]) + NW'(fhi[1]) + NW'(add_dl[6][26 +: LW]);
+            norm[0][2] <= NW'(csl[2]) + NW'(fhi[2]) + NW'(add_dl[6][52 +: LW]);
+            norm[0][3] <= NW'(csl[3]) + NW'(fhi[3]) + NW'(add_dl[6][78 +: LW]);
+            norm[0][4] <= NW'(csl[4])               + NW'(add_dl[6][104 +: LW]);
         end
     end
 

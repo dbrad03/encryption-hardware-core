@@ -31,6 +31,7 @@ async def setup(dut):
     dut.in_valid.value = 0
     dut.a.value = 0
     dut.b.value = 0
+    dut.add_in.value = 0
     await reset(dut.clk, dut.rst_n)
 
 
@@ -51,10 +52,11 @@ async def run_pairs(dut, pairs, gap=0):
     store, stop = [], {"done": False}
     cocotb.start_soon(collect(dut, store, stop))
 
-    for (a, b) in pairs:
+    for (a, b, add) in pairs:
         await FallingEdge(dut.clk)
         dut.a.value = a
         dut.b.value = b
+        dut.add_in.value = add
         dut.in_valid.value = 1
         await RisingEdge(dut.clk)
         if gap:
@@ -76,11 +78,12 @@ async def run_pairs(dut, pairs, gap=0):
 def check(results, pairs, dut):
     assert len(results) == len(pairs), \
         f"got {len(results)} results, expected {len(pairs)}"
-    for idx, ((a, b), got) in enumerate(zip(pairs, results)):
-        exp = (a * b) % P
+    for idx, ((a, b, add), got) in enumerate(zip(pairs, results)):
+        exp = (a * b + add) % P
         assert got < (1 << 130), f"pair {idx}: result not < 2^130: {got:#x}"
         assert got % P == exp, \
-            f"pair {idx}: a={a:#x} b={b:#x}\n got {got:#x} (mod p {got%P:#x})\n exp {exp:#x}"
+            f"pair {idx}: a={a:#x} b={b:#x} add={add:#x}\n" \
+            f" got {got:#x} (mod p {got%P:#x})\n exp {exp:#x}"
 
 
 @cocotb.test()
@@ -88,10 +91,22 @@ async def test_stream_ii1(dut):
     """200 random pairs, back-to-back (II=1)."""
     await setup(dut)
     rng = random.Random(0xA1B2)
-    pairs = [(rng.randrange(1 << 130), rng.randrange(1 << 130)) for _ in range(200)]
+    pairs = [(rng.randrange(1 << 130), rng.randrange(1 << 130), 0) for _ in range(200)]
     results = await run_pairs(dut, pairs, gap=0)
     check(results, pairs, dut)
     dut._log.info(f"II=1 stream OK ({len(pairs)} pairs)")
+
+
+@cocotb.test()
+async def test_with_addend(dut):
+    """result = (a·b + add_in) mod p, random a/b/add (the lane-engine path)."""
+    await setup(dut)
+    rng = random.Random(0x5EED)
+    pairs = [(rng.randrange(1 << 130), rng.randrange(1 << 130),
+              rng.randrange(1 << 129)) for _ in range(200)]
+    results = await run_pairs(dut, pairs, gap=0)
+    check(results, pairs, dut)
+    dut._log.info("a·b + add_in OK")
 
 
 @cocotb.test()
@@ -99,7 +114,8 @@ async def test_with_gaps(dut):
     """Random pairs separated by idle cycles; out_valid must track inputs."""
     await setup(dut)
     rng = random.Random(0xC3D4)
-    pairs = [(rng.randrange(1 << 130), rng.randrange(1 << 130)) for _ in range(40)]
+    pairs = [(rng.randrange(1 << 130), rng.randrange(1 << 130),
+              rng.randrange(1 << 129)) for _ in range(40)]
     results = await run_pairs(dut, pairs, gap=3)
     check(results, pairs, dut)
     dut._log.info("gapped stream OK")
@@ -110,7 +126,7 @@ async def test_edge_values(dut):
     """Degenerate operands."""
     await setup(dut)
     vals = [0, 1, 2, 5, P - 1, P, MASK130, (1 << 129), (1 << 130) - 1]
-    pairs = [(x, y) for x in vals for y in vals]
+    pairs = [(x, y, a) for x in vals for y in vals for a in (0, MASK130)]
     results = await run_pairs(dut, pairs, gap=0)
     check(results, pairs, dut)
     dut._log.info(f"edge values OK ({len(pairs)} pairs)")

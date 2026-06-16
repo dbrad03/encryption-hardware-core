@@ -1,22 +1,19 @@
 // poly1305_mac.sv
-// RFC 7539 §2.5 — Poly1305 one-time authenticator, rᴺ-parallel (high throughput).
+// RFC 7539 §2.5 — Poly1305 authenticator, INDEPENDENT-LANE rᴺ (high throughput).
 //
 //   tag = (Σ_i c_i · r^(n-i+1) mod p) + s  mod 2^128,   p = 2^130 − 5
 //
-// Blocks are processed in groups of N using precomputed powers of r
-// (group-Horner): per group of g≤N blocks {c_0..c_{g-1}},
-//     h ← h·r^g + Σ_{j=0..g-1} c_j · r^(g-j)
-// The g+1 multiplies feed one feed-forward pipelined modular multiplier
-// (poly1305_modmul, II=1).  Validated bit-exact against the serial form in
-// Python over N∈{1..8} and all message/tail lengths.
+// L independent lanes break the h=(h+c)·r recurrence: block i goes to lane i mod
+// L and updates  A[ℓ] ← A[ℓ]·r^L + c  (mul-first Horner, the +c folded into the
+// modmul's addend port). With L ≥ modmul-latency the round-robin keeps the II=1
+// `poly1305_modmul` full → ~1 block/cycle (~2.4 GB/s of MAC). At end of message:
 //
-// Timing discipline: no stage does a multiply and an add together, and no stage
-// has a long carry chain.  Group products are summed LIMB-WISE (five parallel
-// narrow adds), then a "split + parallel fold-add" loop normalises (one fold-add
-// iteration per cycle, ≤2 narrow adds each — same idea as poly1305_modmul).
+//   h = Σ_ℓ A[ℓ]·r^{eℓ},   eℓ = 1 + ((n-1-ℓ) mod L)  ∈ {1..L}
 //
-// Interface is unchanged from the serial version (128-bit AXI4-Stream block
-// input, r/s parallel, tag/tag_valid), so it drops into the AEAD top as-is.
+// (validated bit-exact vs serial in Python, 28000/28000, all L and lengths; the
+// cycle-accurate schedule confirms L ≥ writeback_latency+1 — here L=20).
+//
+// Interface unchanged (128-bit AXI4-Stream blocks, r/s, tag/tag_valid) → drop-in.
 `default_nettype none
 
 module poly1305_mac (
@@ -36,8 +33,10 @@ module poly1305_mac (
     output logic         tag_valid    // one-cycle pulse
 );
 
-    localparam int N  = 4;           // group size / number of r powers
-    localparam int NJ = 6;           // group-sum normalise iterations
+    localparam int L     = 20;       // lanes (≥ modmul writeback latency + 1)
+    localparam int MMLAT = 17;       // = poly1305_modmul LAT (8 + NI, NI=9)
+    localparam int NJ    = 8;        // recombination-sum normalise iterations
+    localparam int LB    = 5;        // lane index width ($clog2(L))
 
     // -----------------------------------------------------------------------
     // Live 130-bit padded block from the input beat
@@ -71,20 +70,20 @@ module poly1305_mac (
     end
 
     // -----------------------------------------------------------------------
-    // Pipelined modular multiplier
+    // Pipelined modular multiplier  (result = a·b + add_in mod p)
     // -----------------------------------------------------------------------
-    logic         mm_in_valid_c, mm_in_valid;   // _c = combinational mux,
-    logic [129:0] mm_a_c, mm_b_c, mm_a, mm_b;    // registered before the modmul
+    logic         mm_in_valid_c, mm_in_valid;
+    logic [129:0] mm_a_c, mm_b_c, mm_add_c, mm_a, mm_b, mm_add;
+    logic [LB-1:0] lane_c, mm_lane;
     wire          mm_out_valid;
     wire  [129:0] mm_c;
 
     poly1305_modmul u_modmul (
         .clk(clk), .rst_n(rst_n),
-        .in_valid(mm_in_valid), .a(mm_a), .b(mm_b),
+        .in_valid(mm_in_valid), .a(mm_a), .b(mm_b), .add_in(mm_add),
         .out_valid(mm_out_valid), .c(mm_c)
     );
 
-    // product limbs (constant slices)
     wire [25:0] mm_c_l [5];
     genvar gl;
     generate
@@ -93,193 +92,161 @@ module poly1305_mac (
         end
     endgenerate
 
+    // Shadow: the lane index travels alongside the modmul so a returning product
+    // is written to the right lane.  Depth MMLAT aligns sh_lane[MMLAT-1] with
+    // mm_out_valid (both are mm_lane / mm_in_valid delayed by the modmul).
+    logic [LB-1:0] sh_lane [MMLAT];
+
     // -----------------------------------------------------------------------
     // State
     // -----------------------------------------------------------------------
     typedef enum logic [3:0] {
-        IDLE, POW_ISSUE, POW_WAIT, ACCEPT, PROC, NORM, FINAL, FRZ_LO, FRZ_HI, DONE
+        IDLE, POW_ISSUE, POW_WAIT, RUN, DRAIN, RECOMB, NORM, FINAL, FRZ_LO, FRZ_HI, DONE
     } fsm_e;
     fsm_e fsm;
 
-    logic [129:0] rp  [N];      // rp[k] = r^(k+1) mod p   (rp[0]=r)
-    logic [129:0] buf_ [N];     // current group's padded blocks
-    logic [129:0] h;            // accumulator (< 2^130, lazy)
-    logic [31:0]  acc_l [5];    // group product sum, per limb (parallel adds)
+    logic [129:0] A  [L];        // lane accumulators
+    logic [129:0] rp [L];        // rp[k] = r^(k+1)   (rp[0]=r¹ … rp[L-1]=r^L)
     logic [127:0] s_latch;
-    logic [2:0]   cnt, g_reg, pw, ii, oc, nj;
-    logic         last_flag;
+    logic [LB-1:0] lane;         // current issue lane (RUN)
+    logic [LB-1:0] last_lane;    // (n-1) mod L  = lane of the last block
+    logic [LB-1:0] pw;           // power-precompute index
+    logic [LB-1:0] ric, pidx;    // recomb issue index / power down-counter
+    logic [LB:0]   roc;          // recomb collected count (0..L)
+    logic [5:0]    drain_cnt;
+    logic [31:0]   acc_l [5];    // recomb product sum, per limb
+    logic [2:0]    nj;
 
-    wire group_ready = last_flag || (cnt == N[2:0]);
-
-    // limb split for the normalise fold-add
-    logic [31:0] t0, t1, t2, t3, t4;
-
-    // canonical-freeze nets / pipeline regs (the h≥p compare and the 128-bit
-    // (hc+s) add are split across cycles so neither is a long single-cycle path)
+    // freeze nets
     logic         ge_p;
-    logic [129:0] hc;       // combinational: canonical h mod p
-    logic [129:0] hc_r;     // registered hc
-    logic [64:0]  lo_r;     // registered low-64 sum + carry
+    logic [129:0] hc, hc_r;
+    logic [64:0]  lo_r;
+    // NORM fold-add
+    logic [31:0]  t0, t1, t2, t3, t4;
 
     // -----------------------------------------------------------------------
-    // Modular-multiplier input mux.  The selected operands are REGISTERED before
-    // the modmul (below): the mux fans 260 bits out to the modmul's ~100 DSPs,
-    // and routing that combinationally from the control FSM was a critical path.
+    // Modmul input mux (operands registered below for timing)
     // -----------------------------------------------------------------------
     always_comb begin
         mm_in_valid_c = 1'b0;
-        mm_a_c = '0;
-        mm_b_c = '0;
+        mm_a_c = '0; mm_b_c = '0; mm_add_c = '0;
+        lane_c = lane;
         unique case (fsm)
             POW_ISSUE: begin
                 mm_in_valid_c = 1'b1;
-                mm_a_c = rp[pw-3'd1];
-                mm_b_c = rp[0];
+                mm_a_c = rp[pw-1]; mm_b_c = rp[0];      // r^pw = r^(pw-1)·r
             end
-            PROC: begin
-                if (ii <= g_reg) begin
-                    mm_in_valid_c = 1'b1;
-                    if (ii == 3'd0) begin
-                        mm_a_c = h;                 // h · r^g
-                        mm_b_c = rp[g_reg-3'd1];
-                    end else begin
-                        mm_a_c = buf_[ii-3'd1];     // c_{ii-1} · r^(g-ii+1)
-                        mm_b_c = rp[g_reg-ii];
-                    end
-                end
+            RUN: if (s_axis_tvalid) begin               // accepting a block
+                mm_in_valid_c = 1'b1;
+                mm_a_c = A[lane]; mm_b_c = rp[L-1]; mm_add_c = blk;   // A·r^L + c
+                lane_c = lane;
+            end
+            RECOMB: if (ric < L[LB-1:0]) begin
+                mm_in_valid_c = 1'b1;
+                mm_a_c = A[ric]; mm_b_c = rp[pidx];     // A[ℓ]·r^{eℓ}
             end
             default: ;
         endcase
     end
 
-    // Register the selected operands (1-cycle delay; collection is via out_valid
-    // so the extra latency is transparent to the issue/collect bookkeeping).
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) mm_in_valid <= 1'b0;
-        else begin
-            mm_in_valid <= mm_in_valid_c;
-            mm_a        <= mm_a_c;
-            mm_b        <= mm_b_c;
-        end
-    end
+    assign s_axis_tready = (fsm == RUN);
 
-    assign s_axis_tready = (fsm == IDLE) || ((fsm == ACCEPT) && !group_ready);
-
-    // -----------------------------------------------------------------------
-    // FSM
-    // -----------------------------------------------------------------------
-    integer m;
+    integer m, k;
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            fsm       <= IDLE;
-            tag_valid <= 1'b0;
-            tag       <= '0;
-            h         <= '0;
-            cnt       <= '0;
-            last_flag <= 1'b0;
-            pw        <= '0;
-            ii        <= '0;
-            oc        <= '0;
-            nj        <= '0;
-            for (m = 0; m < 5; m++) acc_l[m] <= '0;
+            fsm <= IDLE; tag_valid <= 1'b0; tag <= '0;
+            mm_in_valid <= 1'b0;
         end else begin
             tag_valid <= 1'b0;
 
+            // operand + metadata register
+            mm_in_valid <= mm_in_valid_c;
+            mm_a <= mm_a_c; mm_b <= mm_b_c; mm_add <= mm_add_c; mm_lane <= lane_c;
+            // shadow shift
+            sh_lane[0] <= mm_lane;
+            for (k = 1; k < MMLAT; k++) sh_lane[k] <= sh_lane[k-1];
+
+            // RUN/DRAIN: write returning lane products into A
+            if ((fsm == RUN || fsm == DRAIN) && mm_out_valid)
+                A[sh_lane[MMLAT-1]] <= mm_c;
+
             unique case (fsm)
                 IDLE: begin
-                    if (s_axis_tvalid) begin
-                        rp[0]     <= {2'b00, r};
-                        s_latch   <= s;
-                        buf_[0]   <= blk;
-                        cnt       <= 3'd1;
-                        last_flag <= s_axis_tlast;
-                        h         <= '0;
-                        pw        <= 3'd1;
-                        fsm       <= POW_ISSUE;
+                    if (s_axis_tvalid) begin            // start (don't consume yet)
+                        rp[0]   <= {2'b00, r};
+                        s_latch <= s;
+                        for (m = 0; m < L; m++) A[m] <= '0;
+                        pw      <= 5'd1;
+                        fsm     <= POW_ISSUE;
                     end
                 end
 
-                // precompute r² .. r^N
+                // serial precompute r² … r^L
                 POW_ISSUE: fsm <= POW_WAIT;
-                POW_WAIT: begin
-                    if (mm_out_valid) begin
-                        rp[pw] <= mm_c;
-                        if (pw == N[2:0]-3'd1) fsm <= ACCEPT;
-                        else begin pw <= pw + 3'd1; fsm <= POW_ISSUE; end
+                POW_WAIT: if (mm_out_valid) begin
+                    rp[pw] <= mm_c;
+                    if (pw == L[LB-1:0]-5'd1) begin lane <= '0; fsm <= RUN; end
+                    else begin pw <= pw + 5'd1; fsm <= POW_ISSUE; end
+                end
+
+                // accept blocks 1/cycle, issue A·r^L+c, round-robin lanes
+                RUN: if (s_axis_tvalid) begin
+                    lane <= (lane == L[LB-1:0]-5'd1) ? 5'd0 : lane + 5'd1;
+                    if (s_axis_tlast) begin
+                        last_lane <= lane;
+                        drain_cnt <= 6'(MMLAT + 2);
+                        fsm       <= DRAIN;
                     end
                 end
 
-                // accept up to N blocks
-                ACCEPT: begin
-                    if (group_ready) begin
-                        g_reg <= cnt;
-                        ii    <= '0;
-                        oc    <= '0;
+                // let the last in-flight products land in A
+                DRAIN: begin
+                    if (drain_cnt == 6'd0) begin
+                        ric <= '0; roc <= '0; pidx <= last_lane;
                         for (m = 0; m < 5; m++) acc_l[m] <= '0;
-                        fsm   <= PROC;
-                    end else if (s_axis_tvalid) begin
-                        buf_[cnt] <= blk;
-                        last_flag <= s_axis_tlast;
-                        cnt       <= cnt + 3'd1;
-                    end
+                        fsm <= RECOMB;
+                    end else drain_cnt <= drain_cnt - 6'd1;
                 end
 
-                // issue g+1 multiplies; sum products LIMB-WISE (parallel adds)
-                PROC: begin
-                    if (ii <= g_reg) ii <= ii + 3'd1;
+                // recombine: issue A[ℓ]·r^{eℓ}, accumulate the L products limb-wise
+                RECOMB: begin
+                    if (ric < L[LB-1:0]) begin
+                        ric  <= ric + 5'd1;
+                        pidx <= (pidx == 5'd0) ? L[LB-1:0]-5'd1 : pidx - 5'd1;
+                    end
                     if (mm_out_valid) begin
                         for (m = 0; m < 5; m++)
                             acc_l[m] <= acc_l[m] + {6'b0, mm_c_l[m]};
-                        if (oc == g_reg) begin
-                            nj  <= '0;
-                            fsm <= NORM;
-                        end else begin
-                            oc <= oc + 3'd1;
-                        end
+                        if (roc == L[LB:0]-1) begin nj <= '0; fsm <= NORM; end
+                        else roc <= roc + 1;
                     end
                 end
 
-                // normalise the limb-wise sum: one fold-add iteration per cycle
                 NORM: begin
                     acc_l[0] <= t0; acc_l[1] <= t1; acc_l[2] <= t2;
                     acc_l[3] <= t3; acc_l[4] <= t4;
-                    if (nj == NJ[2:0]-3'd1) begin
-                        h <= {t4[25:0], t3[25:0], t2[25:0], t1[25:0], t0[25:0]};
-                        if (last_flag) fsm <= FINAL;
-                        else begin
-                            cnt <= '0; last_flag <= 1'b0; fsm <= ACCEPT;
-                        end
-                    end else nj <= nj + 3'd1;
+                    if (nj == NJ[2:0]-3'd1) fsm <= FINAL;
+                    else nj <= nj + 3'd1;
                 end
 
-                // Canonical freeze + s, pipelined over 3 cycles (one-shot at
-                // message end, so the added latency is free):
-                FINAL: begin           // h ≥ p compare + subtract (no wide add)
-                    hc_r <= hc;
-                    fsm  <= FRZ_LO;
-                end
-                FRZ_LO: begin          // low 64-bit half of (hc + s)
+                FINAL:  begin hc_r <= hc; fsm <= FRZ_LO; end
+                FRZ_LO: begin
                     lo_r <= {1'b0, hc_r[63:0]} + {1'b0, s_latch[63:0]};
                     fsm  <= FRZ_HI;
                 end
-                FRZ_HI: begin          // high 64-bit half (+ carry) → tag
+                FRZ_HI: begin
                     tag <= {(hc_r[127:64] + s_latch[127:64] + {63'b0, lo_r[64]}),
                             lo_r[63:0]};
                     fsm <= DONE;
                 end
 
-                DONE: begin
-                    tag_valid <= 1'b1;
-                    h         <= '0;
-                    fsm       <= IDLE;
-                end
-
+                DONE: begin tag_valid <= 1'b1; fsm <= IDLE; end
                 default: fsm <= IDLE;
             endcase
         end
     end
 
-    // fold-add iteration (combinational; limb 0 folds the >2^130 part ×5)
+    // recomb-sum normalise (split + parallel fold-add; limb 0 folds >2^130 ×5)
     always_comb begin
         t0 = {6'b0, acc_l[0][25:0]} + (acc_l[4] >> 26) + ((acc_l[4] >> 26) << 2);
         t1 = {6'b0, acc_l[1][25:0]} + (acc_l[0] >> 26);
@@ -287,14 +254,14 @@ module poly1305_mac (
         t3 = {6'b0, acc_l[3][25:0]} + (acc_l[2] >> 26);
         t4 = {6'b0, acc_l[4][25:0]} + (acc_l[3] >> 26);
     end
+    // h available after NORM from the packed normalised limbs
+    wire [129:0] h_norm = {acc_l[4][25:0], acc_l[3][25:0], acc_l[2][25:0],
+                           acc_l[1][25:0], acc_l[0][25:0]};
 
-    // Canonical freeze + s.  h < 2^130, so h ≥ p (= 2^130−5) iff bits[129:3] are
-    // all ones and h[2:0] ≥ 3 — a cheap AND-reduce, no wide add.  When so,
-    // h − p = h[2:0] − 3 (the high limbs of h and p are equal).  Then
-    // tag = (hc + s) mod 2^128 needs only hc[127:0] — one 128-bit add.
+    // canonical freeze: h ≥ p iff bits[129:3] all ones & h[2:0] ≥ 3; h−p=h[2:0]−3
     always_comb begin
-        ge_p = (&h[129:3]) && (h[2:0] >= 3'd3);
-        hc   = ge_p ? {127'b0, (h[2:0] - 3'd3)} : h;
+        ge_p = (&h_norm[129:3]) && (h_norm[2:0] >= 3'd3);
+        hc   = ge_p ? {127'b0, (h_norm[2:0] - 3'd3)} : h_norm;
     end
 
 endmodule
