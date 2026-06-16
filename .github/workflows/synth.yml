@@ -1,0 +1,57 @@
+name: synth
+
+# Out-of-context Vivado synthesis + implementation.
+#
+# Vivado is proprietary, large, and licensed, so this CANNOT run on
+# GitHub-hosted runners.  It targets a SELF-HOSTED runner with Vivado on PATH —
+# register one on a machine that has Vivado (e.g. the dev box) with the labels
+# [self-hosted, vivado].  See README "Continuous integration".
+#
+# Synthesis errors fail the job; timing-not-met does NOT (closure is in progress)
+# — the achieved Fmax is reported in the job summary and the reports are archived.
+
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        description: "Xilinx part"
+        default: "xc7z020clg400-1"
+  push:
+    branches: [main]
+    paths:
+      - "hdl/**"
+      - "xdc/**"
+      - "vivado/**"
+
+jobs:
+  vivado-ooc:
+    runs-on: [self-hosted, vivado]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Synthesis + implementation (OOC)
+        run: |
+          export XPART="${{ github.event.inputs.part || 'xc7z020clg400-1' }}"
+          cd vivado && ./run.sh
+
+      - name: Timing / area summary
+        if: always()
+        run: |
+          {
+            echo '## Vivado OOC — `'"${XPART:-xc7z020clg400-1}"'`'
+            echo '```'
+            cat vivado/reports/summary.txt 2>/dev/null || echo "no summary (synthesis failed?)"
+            echo '```'
+            echo '### Utilization'
+            echo '```'
+            grep -E "^\| xchacha20_poly1305_axil " vivado/reports/post_route_utilization.rpt 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivado-reports
+          path: vivado/reports/
+          if-no-files-found: warn

@@ -167,20 +167,38 @@ xchacha20-poly1305/
 # one-time setup
 python -m venv .venv
 source .venv/bin/activate
-pip install cocotb
+pip install -r requirements.txt
 
-# run the whole suite (each test file is its own runner)
+# run the whole suite (exits non-zero if anything fails)
 source .venv/bin/activate
-cd sim
-for t in test_chacha20_qround test_chacha20_core test_hchacha20 \
-         test_chacha20_keystream test_poly1305 test_xor_stage test_tag_compare \
-         test_xchacha20_poly1305 test_xchacha20_poly1305_axil; do
-    python "$t.py"
-done
+./scripts/run_tests.sh
 ```
 
-Each runner builds its module with Icarus, runs the cocotb tests, and writes an
-FST waveform to `sim/sim_build/<module>.fst` for inspection in GTKWave.
+`scripts/run_tests.sh` runs every `sim/test_*.py` and aggregates pass/fail; each
+runner builds its module with Icarus, runs the cocotb tests, and writes an FST
+waveform to `sim/sim_build/<module>.fst` for inspection in GTKWave. To run one
+module: `cd sim && python test_poly1305.py`.
+
+---
+
+## Continuous integration
+
+Two GitHub Actions workflows ([`.github/workflows/`](.github/workflows/)):
+
+- **`sim`** — the cocotb regression, on every push and PR. Runs on a
+  GitHub-hosted runner: it builds Icarus Verilog 13.0 (cached) and runs
+  `scripts/run_tests.sh`.
+- **`synth`** — out-of-context Vivado synthesis + implementation. Vivado is
+  proprietary and large, so this targets a **self-hosted runner** with Vivado on
+  `PATH`, labelled `[self-hosted, vivado]`. It runs `vivado/run.sh`, posts the
+  Fmax / utilization to the job summary, and uploads `vivado/reports/` as
+  artifacts. Triggered manually (`workflow_dispatch`) or on changes to
+  `hdl/`, `xdc/`, `vivado/`. Synthesis errors fail the job; timing-not-met is
+  reported but non-blocking while 150 MHz closure is in progress.
+
+To enable `synth`: on a machine with Vivado, add a self-hosted runner
+(Settings → Actions → Runners) with the `vivado` label, ensure `vivado` is on its
+`PATH`, then run the workflow.
 
 ---
 

@@ -72,3 +72,9 @@ if {$wns >= 0} {
 }
 puts "   reports in: $rpt"
 puts "=========================================================="
+
+# Machine-readable one-line summary (consumed by CI / scripts).
+set met [expr {$wns >= 0 ? "yes" : "no"}]
+set sf [open $rpt/summary.txt w]
+puts $sf "part=$part top=$top period_ns=$period wns_ns=$wns fmax_mhz=[format %.1f $achieved] timing_met=$met"
+close $sf
