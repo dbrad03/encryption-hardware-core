@@ -14,6 +14,7 @@ tests=(
     test_chacha20_core
     test_hchacha20
     test_chacha20_keystream
+    test_chacha20_keystream_pipe
     test_poly1305
     test_poly1305_modmul
     test_xor_stage
