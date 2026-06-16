@@ -10,20 +10,28 @@ produced by the scripted flow in [`../vivado/`](../vivado/).
   asynchronous reset false-pathed (see [Measurement notes](#measurement-notes))
 - **Reproduce:** `cd vivado && ./run.sh` (reports land in `vivado/reports/`)
 
-## Headline
+## Headline (high-throughput AEAD)
 
 | Metric | Result |
 |---|---|
-| Timing @ 150 MHz | **NOT met** — setup WNS = **−5.68 ns** |
-| Max achievable Fmax | **≈ 81 MHz** (was ~38 MHz before the Poly1305 pipelining) |
-| Limiting path | Poly1305 26×29 limb multiply (two cascaded DSP48E1) |
-| Total On-Chip Power | ≈ **0.36 W** (0.25 dynamic + 0.11 static; *vectorless estimate*) |
+| **Sustained throughput** | **~976 MB/s** steady-state (≈ 1 GB/s) @ 150 MHz — proven in simulation (`test_throughput`, 16 KB encrypt) |
+| Timing @ 150 MHz | **NOT met** — setup WNS = **−0.409 ns** → **Fmax ≈ 141 MHz** |
+| Limiting path | 20-way operand mux (`rp[pidx]`/`A[lane]`) into the Poly1305 modmul DSP inputs — **route-dominated (congestion)** |
+| Utilization | 14.0k LUT (26%) · 26.3k FF (25%) · 100 DSP48E1 (45%) |
 
-This reflects a **Poly1305 pipelining pass** (see [History](#history)): the
-single-cycle modular reduction and the multiply-accumulate were spread across
-cycles, lifting Fmax from ~38 MHz to ~81 MHz with all 41 RTL tests still passing.
-Closing 150 MHz fully is **not** achievable by Poly1305 work alone — the ChaCha20
-core is the next wall at ~90 MHz (see [Critical paths](#critical-paths-the-real-ceiling)).
+The design hits its **~1 GB/s throughput goal** in cycle-efficiency: two parallel
+engines — an **independent-lane rᴺ Poly1305** (L=20, ~1 block/cycle) and an
+**interleaved/partial-unroll ChaCha20 keystream** (U=8 ring, ~1 block/10 cyc ≈
+960 MB/s) — keep the 128-bit datapath fed, vs ~116 MB/s for a single iterative
+core. At the closed 141 MHz that is ~918 MB/s on silicon.
+
+> **Note:** the detailed *Critical paths*, *History*, and per-region tables below
+> predate the high-throughput rebuild (they describe the ~81 MHz single-engine
+> design) and are retained for history. The current limiter is **congestion**
+> around the modmul (100 DSPs + 20 lanes + the ring), not a single slow stage;
+> closing 150 MHz needs operand-mux pipelining and/or floorplanning. The one-time
+> ~340-cycle Poly1305 power-precompute is the only per-message overhead (amortizes
+> on large messages; overall on 16 KB ≈ 868 MB/s, → ~976 as length grows).
 
 ## Utilization (post-route)
 

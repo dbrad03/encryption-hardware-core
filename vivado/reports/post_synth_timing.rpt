@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
-| Date         : Tue Jun 16 16:45:37 2026
+| Date         : Tue Jun 16 18:07:43 2026
 | Host         : darchb running 64-bit Arch Linux
 | Command      : report_timing_summary -file /home/darchb/Projects/xchacha20-poly1305/vivado/reports/post_synth_timing.rpt
 | Design       : xchacha20_poly1305_axil
@@ -138,7 +138,7 @@ Table of Contents
 
     WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
     -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
-     -0.059       -0.059                      1                32550        0.189        0.000                      0                32550        2.353        0.000                       0                 17984  
+     -0.657       -0.657                      1                46884        0.191        0.000                      0                46884        2.353        0.000                       0                 25219  
 
 
 Timing constraints are not met.
@@ -161,7 +161,7 @@ clk_fast  {0.000 3.333}        6.667           149.992
 
 Clock             WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
 -----             -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
-clk_fast           -0.059       -0.059                      1                32550        0.189        0.000                      0                32550        2.353        0.000                       0                 17984  
+clk_fast           -0.657       -0.657                      1                46884        0.191        0.000                      0                46884        2.353        0.000                       0                 25219  
 
 
 ------------------------------------------------------------------------------------------------
@@ -192,15 +192,15 @@ Path Group    From Clock    To Clock          WNS(ns)      TNS(ns)  TNS Failing 
 From Clock:  clk_fast
   To Clock:  clk_fast
 
-Setup :            1  Failing Endpoint ,  Worst Slack       -0.059ns,  Total Violation       -0.059ns
-Hold  :            0  Failing Endpoints,  Worst Slack        0.189ns,  Total Violation        0.000ns
+Setup :            1  Failing Endpoint ,  Worst Slack       -0.657ns,  Total Violation       -0.657ns
+Hold  :            0  Failing Endpoints,  Worst Slack        0.191ns,  Total Violation        0.000ns
 PW    :            0  Failing Endpoints,  Worst Slack        2.353ns,  Total Violation        0.000ns
 ---------------------------------------------------------------------------------------------------
 
 
 Max Delay Paths
 --------------------------------------------------------------------------------------
-Slack (VIOLATED) :        -0.059ns  (required time - arrival time)
+Slack (VIOLATED) :        -0.657ns  (required time - arrival time)
   Source:                 s_axis_tvalid
                             (input port clocked by clk_fast  {rise@0.000ns fall@3.333ns period=6.667ns})
   Destination:            s_axis_tready
@@ -208,8 +208,8 @@ Slack (VIOLATED) :        -0.059ns  (required time - arrival time)
   Path Group:             clk_fast
   Path Type:              Max at Slow Process Corner
   Requirement:            6.667ns  (clk_fast rise@6.667ns - clk_fast rise@0.000ns)
-  Data Path Delay:        2.691ns  (logic 0.248ns (9.216%)  route 2.443ns (90.784%))
-  Logic Levels:           2  (LUT4=1 LUT6=1)
+  Data Path Delay:        3.289ns  (logic 0.372ns (11.310%)  route 2.917ns (88.690%))
+  Logic Levels:           3  (LUT4=1 LUT5=1 LUT6=1)
   Input Delay:            2.000ns
   Output Delay:           2.000ns
   Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
@@ -224,11 +224,13 @@ Slack (VIOLATED) :        -0.059ns  (required time - arrival time)
                                                       0.000     0.000 r  
                          input delay                  2.000     2.000    
                                                       0.000     2.000 r  s_axis_tvalid (IN)
-                         net (fo=8, unset)            0.973     2.973    u_core/u_ks/s_axis_tvalid
-                         LUT4 (Prop_lut4_I0_O)        0.124     3.097 f  u_core/u_ks/s_axis_tready_INST_0_i_1/O
-                         net (fo=12, unplaced)        0.497     3.594    u_core/u_ks/s_axis_tvalid_0
-                         LUT6 (Prop_lut6_I0_O)        0.124     3.718 r  u_core/u_ks/s_axis_tready_INST_0/O
-                         net (fo=0)                   0.973     4.691    s_axis_tready
+                         net (fo=13, unset)           0.973     2.973    u_core/u_xor/s_axis_tvalid
+                         LUT4 (Prop_lut4_I2_O)        0.124     3.097 r  u_core/u_xor/s_axis_tready_INST_0_i_2/O
+                         net (fo=7, unplaced)         0.484     3.581    u_core/u_oskid/xct_tvalid
+                         LUT5 (Prop_lut5_I1_O)        0.124     3.705 r  u_core/u_oskid/s_axis_tready_INST_0_i_1/O
+                         net (fo=8, unplaced)         0.487     4.192    u_core/u_oskid/pay_advance
+                         LUT6 (Prop_lut6_I0_O)        0.124     4.316 r  u_core/u_oskid/s_axis_tready_INST_0/O
+                         net (fo=0)                   0.973     5.289    s_axis_tready
                                                                       r  s_axis_tready (OUT)
   -------------------------------------------------------------------    -------------------
 
@@ -239,9 +241,9 @@ Slack (VIOLATED) :        -0.059ns  (required time - arrival time)
                          output delay                -2.000     4.632    
   -------------------------------------------------------------------
                          required time                          4.632    
-                         arrival time                          -4.691    
+                         arrival time                          -5.289    
   -------------------------------------------------------------------
-                         slack                                 -0.059    
+                         slack                                 -0.657    
 
 
 
@@ -249,7 +251,7 @@ Slack (VIOLATED) :        -0.059ns  (required time - arrival time)
 
 Min Delay Paths
 --------------------------------------------------------------------------------------
-Slack (MET) :             0.189ns  (arrival time - required time)
+Slack (MET) :             0.191ns  (arrival time - required time)
   Source:                 u_core/aad_beats_reg[29]/C
                             (rising edge-triggered cell FDRE clocked by clk_fast  {rise@0.000ns fall@3.333ns period=6.667ns})
   Destination:            u_core/aad_beats_reg[30]/D
@@ -257,7 +259,7 @@ Slack (MET) :             0.189ns  (arrival time - required time)
   Path Group:             clk_fast
   Path Type:              Hold (Min at Fast Process Corner)
   Requirement:            0.000ns  (clk_fast rise@0.000ns - clk_fast rise@0.000ns)
-  Data Path Delay:        0.345ns  (logic 0.256ns (74.306%)  route 0.089ns (25.694%))
+  Data Path Delay:        0.347ns  (logic 0.256ns (73.765%)  route 0.091ns (26.235%))
   Logic Levels:           1  (CARRY4=1)
   Clock Path Skew:        0.022ns (DCD - SCD - CPR)
     Destination Clock Delay (DCD):    0.432ns
@@ -269,29 +271,29 @@ Slack (MET) :             0.189ns  (arrival time - required time)
                          (clock clk_fast rise edge)
                                                       0.000     0.000 r  
                                                       0.000     0.000 r  s_axi_aclk (IN)
-                         net (fo=17983, unset)        0.410     0.410    u_core/s_axi_aclk
+                         net (fo=25218, unset)        0.410     0.410    u_core/s_axi_aclk
                          FDRE                                         r  u_core/aad_beats_reg[29]/C
   -------------------------------------------------------------------    -------------------
                          FDRE (Prop_fdre_C_Q)         0.164     0.574 r  u_core/aad_beats_reg[29]/Q
-                         net (fo=3, unplaced)         0.089     0.663    u_core/aad_beats[29]
+                         net (fo=4, unplaced)         0.091     0.665    u_core/aad_beats[29]
                          CARRY4 (Prop_carry4_DI[0]_O[1])
-                                                      0.092     0.755 r  u_core/aad_beats_reg[31]_i_2/O[1]
-                         net (fo=1, unplaced)         0.000     0.755    u_core/in27[30]
+                                                      0.092     0.757 r  u_core/aad_beats_reg[31]_i_2/O[1]
+                         net (fo=1, unplaced)         0.000     0.757    u_core/aad_beats0[30]
                          FDRE                                         r  u_core/aad_beats_reg[30]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_fast rise edge)
                                                       0.000     0.000 r  
                                                       0.000     0.000 r  s_axi_aclk (IN)
-                         net (fo=17983, unset)        0.432     0.432    u_core/s_axi_aclk
+                         net (fo=25218, unset)        0.432     0.432    u_core/s_axi_aclk
                          FDRE                                         r  u_core/aad_beats_reg[30]/C
                          clock pessimism              0.000     0.432    
                          FDRE (Hold_fdre_C_D)         0.134     0.566    u_core/aad_beats_reg[30]
   -------------------------------------------------------------------
                          required time                         -0.566    
-                         arrival time                           0.755    
+                         arrival time                           0.757    
   -------------------------------------------------------------------
-                         slack                                  0.189    
+                         slack                                  0.191    
 
 
 
@@ -306,8 +308,8 @@ Sources:            { s_axi_aclk }
 
 Check Type        Corner  Lib Pin      Reference Pin  Required(ns)  Actual(ns)  Slack(ns)  Location  Pin
 Min Period        n/a     DSP48E1/CLK  n/a            3.884         6.667       2.783                u_core/u_poly/u_modmul/p_0_out/CLK
-Low Pulse Width   Slow    SRLC32E/CLK  n/a            0.980         3.333       2.353                u_core/u_poly/sh_lane_reg[15][0]_srl17/CLK
-High Pulse Width  Slow    SRLC32E/CLK  n/a            0.980         3.334       2.354                u_core/u_poly/sh_lane_reg[15][0]_srl17/CLK
+Low Pulse Width   Slow    SRL16E/CLK   n/a            0.980         3.333       2.353                u_core/u_ks/ctr_r_reg[6][0]_srl6/CLK
+High Pulse Width  Slow    SRL16E/CLK   n/a            0.980         3.334       2.354                u_core/u_ks/ctr_r_reg[6][0]_srl6/CLK
 
 
 

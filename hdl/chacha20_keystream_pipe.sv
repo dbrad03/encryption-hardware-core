@@ -20,7 +20,9 @@
 
 module chacha20_keystream_pipe #(
     parameter int U  = 8,    // unrolled apply_step stages (one double-round)
-    parameter int DF = 3     // emitted-block FIFO depth
+    parameter int DF = 8     // emitted-block FIFO depth (≥U: absorb a completion
+                             // burst — blocks finish U-at-a-time every 80 cyc, so
+                             // a smaller FIFO stalls the ring and throttles output)
 ) (
     input  wire          clk,
     input  wire          rst_n,

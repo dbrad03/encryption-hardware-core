@@ -263,7 +263,7 @@ module xchacha20_poly1305 (
         .done          (hc_done)
     );
 
-    chacha20_keystream u_ks (
+    chacha20_keystream_pipe u_ks (
         .clk           (clk),
         .rst_n         (rst_n),
         .subkey        (subkey_r),

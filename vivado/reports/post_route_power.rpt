@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 -------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
-| Date             : Tue Jun 16 16:50:19 2026
+| Date             : Tue Jun 16 18:13:29 2026
 | Host             : darchb running 64-bit Arch Linux
 | Command          : report_power -file /home/darchb/Projects/xchacha20-poly1305/vivado/reports/post_route_power.rpt
 | Design           : xchacha20_poly1305_axil
@@ -30,14 +30,14 @@ Table of Contents
 ----------
 
 +--------------------------+--------------+
-| Total On-Chip Power (W)  | 0.788        |
+| Total On-Chip Power (W)  | 0.862        |
 | Design Power Budget (W)  | Unspecified* |
 | Power Budget Margin (W)  | NA           |
-| Dynamic (W)              | 0.674        |
-| Device Static (W)        | 0.114        |
+| Dynamic (W)              | 0.747        |
+| Device Static (W)        | 0.115        |
 | Effective TJA (C/W)      | 11.5         |
-| Max Ambient (C)          | 75.9         |
-| Junction Temperature (C) | 34.1         |
+| Max Ambient (C)          | 75.1         |
+| Junction Temperature (C) | 34.9         |
 | Confidence Level         | Medium       |
 | Setting File             | ---          |
 | Simulation Activity File | ---          |
@@ -52,18 +52,18 @@ Table of Contents
 +-------------------------+-----------+----------+-----------+-----------------+
 | On-Chip                 | Power (W) | Used     | Available | Utilization (%) |
 +-------------------------+-----------+----------+-----------+-----------------+
-| Clocks                  |     0.106 |        3 |       --- |             --- |
-| Slice Logic             |     0.126 |    35568 |       --- |             --- |
-|   LUT as Logic          |     0.094 |    12120 |     53200 |           22.78 |
-|   CARRY4                |     0.016 |     1600 |     13300 |           12.03 |
-|   Register              |     0.014 |    19938 |    106400 |           18.74 |
-|   LUT as Shift Register |     0.001 |      130 |     17400 |            0.75 |
-|   F7/F8 Muxes           |    <0.001 |     1072 |     53200 |            2.02 |
-|   Others                |     0.000 |       20 |       --- |             --- |
-| Signals                 |     0.301 |    29953 |       --- |             --- |
-| DSPs                    |     0.142 |      100 |       220 |           45.45 |
-| Static Power            |     0.114 |          |           |                 |
-| Total                   |     0.788 |          |           |                 |
+| Clocks                  |     0.123 |        3 |       --- |             --- |
+| Slice Logic             |     0.138 |    44678 |       --- |             --- |
+|   LUT as Logic          |     0.102 |    13901 |     53200 |           26.13 |
+|   CARRY4                |     0.018 |     1754 |     13300 |           13.19 |
+|   Register              |     0.017 |    26293 |    106400 |           24.71 |
+|   LUT as Shift Register |    <0.001 |      150 |     17400 |            0.86 |
+|   F7/F8 Muxes           |    <0.001 |     1552 |     53200 |            2.92 |
+|   Others                |     0.000 |       18 |       --- |             --- |
+| Signals                 |     0.349 |    37160 |       --- |             --- |
+| DSPs                    |     0.136 |      100 |       220 |           45.45 |
+| Static Power            |     0.115 |          |           |                 |
+| Total                   |     0.862 |          |           |                 |
 +-------------------------+-----------+----------+-----------+-----------------+
 
 
@@ -73,7 +73,7 @@ Table of Contents
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
 | Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
-| Vccint    |       1.000 |     0.684 |       0.674 |      0.010 |       NA    | Unspecified | NA         |
+| Vccint    |       1.000 |     0.757 |       0.747 |      0.010 |       NA    | Unspecified | NA         |
 | Vccaux    |       1.800 |     0.012 |       0.000 |      0.012 |       NA    | Unspecified | NA         |
 | Vcco33    |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
@@ -86,7 +86,7 @@ Table of Contents
 | MGTAVcc   |       1.000 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | MGTAVtt   |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | MGTVccaux |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
-| Vccpint   |       1.000 |     0.021 |       0.000 |      0.021 |       NA    | Unspecified | NA         |
+| Vccpint   |       1.000 |     0.022 |       0.000 |      0.022 |       NA    | Unspecified | NA         |
 | Vccpaux   |       1.800 |     0.010 |       0.000 |      0.010 |       NA    | Unspecified | NA         |
 | Vccpll    |       1.800 |     0.003 |       0.000 |      0.003 |       NA    | Unspecified | NA         |
 | Vcco_ddr  |       1.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
@@ -149,15 +149,14 @@ Table of Contents
 +-------------------------+-----------+
 | Name                    | Power (W) |
 +-------------------------+-----------+
-| xchacha20_poly1305_axil |     0.674 |
-|   u_core                |     0.669 |
-|     u_hchacha           |     0.046 |
-|       core              |     0.046 |
-|     u_ks                |     0.071 |
-|       core              |     0.059 |
+| xchacha20_poly1305_axil |     0.747 |
+|   u_core                |     0.742 |
+|     u_hchacha           |     0.047 |
+|       core              |     0.047 |
+|     u_ks                |     0.178 |
 |     u_oskid             |     0.002 |
-|     u_poly              |     0.539 |
-|       u_modmul          |     0.499 |
+|     u_poly              |     0.505 |
+|       u_modmul          |     0.467 |
 +-------------------------+-----------+
 
 

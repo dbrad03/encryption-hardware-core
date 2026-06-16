@@ -356,6 +356,94 @@ async def test_output_backpressure(dut):
     dut._log.info("output backpressure OK")
 
 
+@cocotb.test()
+async def test_throughput(dut):
+    """Sustained encrypt throughput on a large message — proves ~1 GB/s @ 150 MHz.
+
+    With the interleaved keystream (~0.4 beats/cyc) pacing the AEAD, the
+    payload-output rate is the headline number.  Measured first-to-last output
+    beat span; full-rate input (feed_input holds tvalid, tready paces).
+    """
+    await setup(dut)
+    FCLK_MHZ = 150.0
+    key   = bytes(range(32))
+    nonce = bytes(range(24))
+    aad   = b""
+    pt    = bytes((i * 7 + 3) % 256 for i in range(16384))  # 1024 full beats
+    ct_exp, tag_exp = ref.xchacha20_poly1305_encrypt(key, nonce, aad, pt)
+
+    cyc = {"n": 0}
+    async def counter():
+        while True:
+            await RisingEdge(dut.clk)
+            cyc["n"] += 1
+    cocotb.start_soon(counter())
+
+    await FallingEdge(dut.clk)
+    dut.key.value = int.from_bytes(key, "little")
+    dut.nonce.value = int.from_bytes(nonce, "little")
+    dut.aad_len.value = len(aad)
+    dut.msg_len.value = len(pt)
+    dut.mode.value = 0
+    dut.tag_received.value = 0
+    dut.start.value = 1
+    await RisingEdge(dut.clk)
+    await FallingEdge(dut.clk)
+    dut.start.value = 0
+
+    stop = {"done": False}
+    captured, beat_cyc = [], []
+    async def mon():
+        while not stop["done"]:
+            await RisingEdge(dut.clk)
+            await FallingEdge(dut.clk)
+            await ReadOnly()
+            if dut.m_axis_tvalid.value and dut.m_axis_tready.value:
+                captured.append((int(dut.m_axis_tdata.value),
+                                 int(dut.m_axis_tkeep.value),
+                                 int(dut.m_axis_tlast.value)))
+                beat_cyc.append(cyc["n"])
+    cocotb.start_soon(mon())
+    feeder = cocotb.start_soon(feed_input(dut, aad, pt))
+
+    for _ in range(60000):
+        await RisingEdge(dut.clk)
+        await ReadOnly()
+        if dut.done.value == 1:
+            break
+    else:
+        raise AssertionError("done never asserted")
+    tag = int(dut.tag.value)
+    stop["done"] = True
+    await RisingEdge(dut.clk)
+    feeder.kill()
+
+    ct = out_bytes(captured, len(pt))
+    assert ct == ct_exp, "ciphertext mismatch in throughput test"
+    assert tag == int.from_bytes(tag_exp, "little"), "tag mismatch in throughput test"
+
+    n_beats = len(beat_cyc)
+    gaps = [beat_cyc[i] - beat_cyc[i-1] for i in range(1, n_beats)]
+    max_gap = max(gaps)
+    big = sorted((g for g in gaps if g > 5), reverse=True)
+    dut._log.info(f"gaps>5cyc: {len(big)} of {len(gaps)}; top: {big[:8]}")
+
+    # overall (incl. one-time startup: keystream fill + Poly power-precompute)
+    span = beat_cyc[-1] - beat_cyc[0]
+    mbps_overall = (n_beats - 1) * 16 / span * FCLK_MHZ
+
+    # steady-state: skip the startup transient (first SKIP beats)
+    SKIP = 64
+    ss_span = beat_cyc[-1] - beat_cyc[SKIP]
+    mbps_ss = (n_beats - 1 - SKIP) * 16 / ss_span * FCLK_MHZ
+
+    dut._log.info(
+        f"THROUGHPUT: {n_beats} beats; overall ~{mbps_overall:.0f} MB/s; "
+        f"steady-state ~{mbps_ss:.0f} MB/s @ {FCLK_MHZ:.0f} MHz "
+        f"(max inter-beat gap {max_gap} cyc)")
+    assert mbps_ss > 900.0, f"steady-state {mbps_ss:.0f} MB/s below ~1 GB/s target"
+
+
 # ---------------------------------------------------------------------------
 # Runner
 # ---------------------------------------------------------------------------
@@ -368,6 +456,7 @@ def runner():
         hdl / "chacha20_core.sv",
         hdl / "hchacha20.sv",
         hdl / "chacha20_keystream.sv",
+        hdl / "chacha20_keystream_pipe.sv",
         hdl / "poly1305_modmul.sv",
         hdl / "poly1305_mac.sv",
         hdl / "xor_stage.sv",
