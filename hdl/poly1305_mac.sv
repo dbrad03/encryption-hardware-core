@@ -73,8 +73,8 @@ module poly1305_mac (
     // -----------------------------------------------------------------------
     // Pipelined modular multiplier
     // -----------------------------------------------------------------------
-    logic         mm_in_valid;
-    logic [129:0] mm_a, mm_b;
+    logic         mm_in_valid_c, mm_in_valid;   // _c = combinational mux,
+    logic [129:0] mm_a_c, mm_b_c, mm_a, mm_b;    // registered before the modmul
     wire          mm_out_valid;
     wire  [129:0] mm_c;
 
@@ -122,32 +122,45 @@ module poly1305_mac (
     logic [64:0]  lo_r;     // registered low-64 sum + carry
 
     // -----------------------------------------------------------------------
-    // Modular-multiplier input mux
+    // Modular-multiplier input mux.  The selected operands are REGISTERED before
+    // the modmul (below): the mux fans 260 bits out to the modmul's ~100 DSPs,
+    // and routing that combinationally from the control FSM was a critical path.
     // -----------------------------------------------------------------------
     always_comb begin
-        mm_in_valid = 1'b0;
-        mm_a = '0;
-        mm_b = '0;
+        mm_in_valid_c = 1'b0;
+        mm_a_c = '0;
+        mm_b_c = '0;
         unique case (fsm)
             POW_ISSUE: begin
-                mm_in_valid = 1'b1;
-                mm_a = rp[pw-3'd1];
-                mm_b = rp[0];
+                mm_in_valid_c = 1'b1;
+                mm_a_c = rp[pw-3'd1];
+                mm_b_c = rp[0];
             end
             PROC: begin
                 if (ii <= g_reg) begin
-                    mm_in_valid = 1'b1;
+                    mm_in_valid_c = 1'b1;
                     if (ii == 3'd0) begin
-                        mm_a = h;                 // h · r^g
-                        mm_b = rp[g_reg-3'd1];
+                        mm_a_c = h;                 // h · r^g
+                        mm_b_c = rp[g_reg-3'd1];
                     end else begin
-                        mm_a = buf_[ii-3'd1];     // c_{ii-1} · r^(g-ii+1)
-                        mm_b = rp[g_reg-ii];
+                        mm_a_c = buf_[ii-3'd1];     // c_{ii-1} · r^(g-ii+1)
+                        mm_b_c = rp[g_reg-ii];
                     end
                 end
             end
             default: ;
         endcase
+    end
+
+    // Register the selected operands (1-cycle delay; collection is via out_valid
+    // so the extra latency is transparent to the issue/collect bookkeeping).
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) mm_in_valid <= 1'b0;
+        else begin
+            mm_in_valid <= mm_in_valid_c;
+            mm_a        <= mm_a_c;
+            mm_b        <= mm_b_c;
+        end
     end
 
     assign s_axis_tready = (fsm == IDLE) || ((fsm == ACCEPT) && !group_ready);

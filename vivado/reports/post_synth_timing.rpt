@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
-| Date         : Tue Jun 16 01:46:07 2026
+| Date         : Tue Jun 16 01:54:54 2026
 | Host         : darchb running 64-bit Arch Linux
 | Command      : report_timing_summary -file /home/darchb/Projects/xchacha20-poly1305/vivado/reports/post_synth_timing.rpt
 | Design       : xchacha20_poly1305_axil
@@ -138,7 +138,7 @@ Table of Contents
 
     WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
     -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
-     -0.657       -0.657                      1                23531        0.189        0.000                      0                23531        2.353        0.000                       0                 13448  
+     -0.657       -0.657                      1                23532        0.189        0.000                      0                23532        2.353        0.000                       0                 13449  
 
 
 Timing constraints are not met.
@@ -161,7 +161,7 @@ clk_fast  {0.000 3.333}        6.667           149.992
 
 Clock             WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
 -----             -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
-clk_fast           -0.657       -0.657                      1                23531        0.189        0.000                      0                23531        2.353        0.000                       0                 13448  
+clk_fast           -0.657       -0.657                      1                23532        0.189        0.000                      0                23532        2.353        0.000                       0                 13449  
 
 
 ------------------------------------------------------------------------------------------------
@@ -271,7 +271,7 @@ Slack (MET) :             0.189ns  (arrival time - required time)
                          (clock clk_fast rise edge)
                                                       0.000     0.000 r  
                                                       0.000     0.000 r  s_axi_aclk (IN)
-                         net (fo=13447, unset)        0.410     0.410    u_core/u_ks/s_axi_aclk
+                         net (fo=13448, unset)        0.410     0.410    u_core/u_ks/s_axi_aclk
                          FDRE                                         r  u_core/u_ks/blocks_left_reg[27]/C
   -------------------------------------------------------------------    -------------------
                          FDRE (Prop_fdre_C_Q)         0.164     0.574 r  u_core/u_ks/blocks_left_reg[27]/Q
@@ -285,7 +285,7 @@ Slack (MET) :             0.189ns  (arrival time - required time)
                          (clock clk_fast rise edge)
                                                       0.000     0.000 r  
                                                       0.000     0.000 r  s_axi_aclk (IN)
-                         net (fo=13447, unset)        0.432     0.432    u_core/u_ks/s_axi_aclk
+                         net (fo=13448, unset)        0.432     0.432    u_core/u_ks/s_axi_aclk
                          FDRE                                         r  u_core/u_ks/blocks_left_reg[28]/C
                          clock pessimism              0.000     0.432    
                          FDRE (Hold_fdre_C_D)         0.134     0.566    u_core/u_ks/blocks_left_reg[28]

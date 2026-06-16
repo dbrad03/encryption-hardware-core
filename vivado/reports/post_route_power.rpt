@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 -------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
-| Date             : Tue Jun 16 01:48:15 2026
+| Date             : Tue Jun 16 01:58:37 2026
 | Host             : darchb running 64-bit Arch Linux
 | Command          : report_power -file /home/darchb/Projects/xchacha20-poly1305/vivado/reports/post_route_power.rpt
 | Design           : xchacha20_poly1305_axil
@@ -30,14 +30,14 @@ Table of Contents
 ----------
 
 +--------------------------+--------------+
-| Total On-Chip Power (W)  | 0.765        |
+| Total On-Chip Power (W)  | 0.758        |
 | Design Power Budget (W)  | Unspecified* |
 | Power Budget Margin (W)  | NA           |
-| Dynamic (W)              | 0.651        |
+| Dynamic (W)              | 0.645        |
 | Device Static (W)        | 0.113        |
 | Effective TJA (C/W)      | 11.5         |
-| Max Ambient (C)          | 76.2         |
-| Junction Temperature (C) | 33.8         |
+| Max Ambient (C)          | 76.3         |
+| Junction Temperature (C) | 33.7         |
 | Confidence Level         | Medium       |
 | Setting File             | ---          |
 | Simulation Activity File | ---          |
@@ -52,17 +52,17 @@ Table of Contents
 +-------------------------+-----------+----------+-----------+-----------------+
 | On-Chip                 | Power (W) | Used     | Available | Utilization (%) |
 +-------------------------+-----------+----------+-----------+-----------------+
-| Clocks                  |     0.094 |        3 |       --- |             --- |
-| Slice Logic             |     0.145 |    26555 |       --- |             --- |
-|   LUT as Logic          |     0.112 |     9993 |     53200 |           18.78 |
+| Clocks                  |     0.095 |        3 |       --- |             --- |
+| Slice Logic             |     0.142 |    26658 |       --- |             --- |
+|   LUT as Logic          |     0.109 |     9987 |     53200 |           18.77 |
 |   CARRY4                |     0.018 |     1748 |     13300 |           13.14 |
-|   Register              |     0.013 |    14262 |    106400 |           13.40 |
+|   Register              |     0.013 |    14367 |    106400 |           13.50 |
 |   LUT as Shift Register |    <0.001 |       60 |     17400 |            0.34 |
 |   Others                |     0.000 |       20 |       --- |             --- |
-| Signals                 |     0.279 |    23704 |       --- |             --- |
-| DSPs                    |     0.133 |      100 |       220 |           45.45 |
+| Signals                 |     0.274 |    23821 |       --- |             --- |
+| DSPs                    |     0.134 |      100 |       220 |           45.45 |
 | Static Power            |     0.113 |          |           |                 |
-| Total                   |     0.765 |          |           |                 |
+| Total                   |     0.758 |          |           |                 |
 +-------------------------+-----------+----------+-----------+-----------------+
 
 
@@ -72,7 +72,7 @@ Table of Contents
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
 | Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
-| Vccint    |       1.000 |     0.661 |       0.651 |      0.010 |       NA    | Unspecified | NA         |
+| Vccint    |       1.000 |     0.655 |       0.645 |      0.010 |       NA    | Unspecified | NA         |
 | Vccaux    |       1.800 |     0.012 |       0.000 |      0.012 |       NA    | Unspecified | NA         |
 | Vcco33    |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
@@ -148,15 +148,15 @@ Table of Contents
 +-------------------------+-----------+
 | Name                    | Power (W) |
 +-------------------------+-----------+
-| xchacha20_poly1305_axil |     0.651 |
-|   u_core                |     0.646 |
+| xchacha20_poly1305_axil |     0.645 |
+|   u_core                |     0.639 |
 |     u_hchacha           |     0.082 |
 |       core              |     0.082 |
-|     u_ks                |     0.120 |
-|       core              |     0.106 |
+|     u_ks                |     0.117 |
+|       core              |     0.103 |
 |     u_oskid             |     0.003 |
-|     u_poly              |     0.429 |
-|       u_modmul          |     0.410 |
+|     u_poly              |     0.426 |
+|       u_modmul          |     0.406 |
 +-------------------------+-----------+
 
 

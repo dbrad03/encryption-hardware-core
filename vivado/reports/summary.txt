@@ -1,1 +1,1 @@
-part=xc7z020clg400-1 top=xchacha20_poly1305_axil period_ns=6.667 wns_ns=-0.821 fmax_mhz=133.5 timing_met=no
+part=xc7z020clg400-1 top=xchacha20_poly1305_axil period_ns=6.667 wns_ns=-0.636 fmax_mhz=136.9 timing_met=no
