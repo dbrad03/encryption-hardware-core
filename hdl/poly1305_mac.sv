@@ -101,9 +101,17 @@ module poly1305_mac (
     // State
     // -----------------------------------------------------------------------
     typedef enum logic [3:0] {
-        IDLE, POW_ISSUE, POW_WAIT, RUN, DRAIN, RECOMB, NORM, FINAL, FRZ_LO, FRZ_HI, DONE
+        IDLE, POW_SEL, POW_ISSUE, POW_WAIT, RUN, DRAIN, RECOMB,
+        NORM, FINAL, FRZ_LO, FRZ_HI, DONE
     } fsm_e;
     fsm_e fsm;
+
+    // Operand pre-select registers: the 20-way rp[pidx]/A[ric]/rp[pw-1] muxes are
+    // resolved one cycle BEFORE the modmul issue (POW/RECOMB only — RUN uses the
+    // fixed index rp[L-1], so its L=20 schedule is untouched). Keeps the wide mux
+    // off the modmul→DSP path (that mux was the post-fix-A worst path).
+    logic [129:0] rsa, rsb;
+    logic         rs_valid;
 
     logic [129:0] A  [L];        // lane accumulators
     logic [129:0] rp [L];        // rp[k] = r^(k+1)   (rp[0]=r¹ … rp[L-1]=r^L)
@@ -113,6 +121,7 @@ module poly1305_mac (
     logic [LB-1:0] pw;           // power-precompute index
     logic [LB-1:0] ric, pidx;    // recomb issue index / power down-counter
     logic [LB:0]   roc;          // recomb collected count (0..L)
+    logic [LB:0]   clr;          // lane-clear index during precompute (one lane/cyc)
     logic [5:0]    drain_cnt;
     logic [31:0]   acc_l [5];    // recomb product sum, per limb
     logic [2:0]    nj;
@@ -134,16 +143,17 @@ module poly1305_mac (
         unique case (fsm)
             POW_ISSUE: begin
                 mm_in_valid_c = 1'b1;
-                mm_a_c = rp[pw-1]; mm_b_c = rp[0];      // r^pw = r^(pw-1)·r
+                mm_a_c = rsa; mm_b_c = rp[0];           // r^pw = r^(pw-1)·r (rsa pre-sel)
             end
-            RUN: if (s_axis_tvalid) begin               // accepting a block
-                mm_in_valid_c = 1'b1;
-                mm_a_c = A[lane]; mm_b_c = rp[L-1]; mm_add_c = blk;   // A·r^L + c
-                lane_c = lane;
+            RUN: begin                                  // drive operands every cycle
+                mm_in_valid_c = s_axis_tvalid;          // and gate ONLY the valid, so
+                mm_a_c = A[lane]; mm_b_c = rp[L-1];      // the tvalid input port stays
+                mm_add_c = blk;                         // off the DSP operand path
+                lane_c = lane;                          // (result ignored when !valid)
             end
-            RECOMB: if (ric < L[LB-1:0]) begin
+            RECOMB: if (rs_valid) begin
                 mm_in_valid_c = 1'b1;
-                mm_a_c = A[ric]; mm_b_c = rp[pidx];     // A[ℓ]·r^{eℓ}
+                mm_a_c = rsa; mm_b_c = rsb;             // A[ℓ]·r^{eℓ} (pre-selected)
             end
             default: ;
         endcase
@@ -170,23 +180,33 @@ module poly1305_mac (
             if ((fsm == RUN || fsm == DRAIN) && mm_out_valid)
                 A[sh_lane[MMLAT-1]] <= mm_c;
 
+            // Zero the lane accumulators one lane/cycle during the (long) precompute
+            // — a 130-FF clear net per cycle instead of one 2600-FF net, and gated by
+            // the FSM (not s_axis_tvalid). Finishes well before RUN (≪ precompute len).
+            if ((fsm == POW_SEL || fsm == POW_ISSUE || fsm == POW_WAIT)
+                && clr < L[LB:0]) begin
+                A[clr[LB-1:0]] <= '0;
+                clr <= clr + 1'b1;
+            end
+
             unique case (fsm)
                 IDLE: begin
                     if (s_axis_tvalid) begin            // start (don't consume yet)
                         rp[0]   <= {2'b00, r};
                         s_latch <= s;
-                        for (m = 0; m < L; m++) A[m] <= '0;
                         pw      <= 5'd1;
-                        fsm     <= POW_ISSUE;
+                        clr     <= '0;
+                        fsm     <= POW_SEL;
                     end
                 end
 
-                // serial precompute r² … r^L
+                // serial precompute r² … r^L (pre-select rp[pw-1] off the issue path)
+                POW_SEL: begin rsa <= rp[pw-1]; fsm <= POW_ISSUE; end
                 POW_ISSUE: fsm <= POW_WAIT;
                 POW_WAIT: if (mm_out_valid) begin
                     rp[pw] <= mm_c;
                     if (pw == L[LB-1:0]-5'd1) begin lane <= '0; fsm <= RUN; end
-                    else begin pw <= pw + 5'd1; fsm <= POW_ISSUE; end
+                    else begin pw <= pw + 5'd1; fsm <= POW_SEL; end
                 end
 
                 // accept blocks 1/cycle, issue A·r^L+c, round-robin lanes
@@ -202,18 +222,22 @@ module poly1305_mac (
                 // let the last in-flight products land in A
                 DRAIN: begin
                     if (drain_cnt == 6'd0) begin
-                        ric <= '0; roc <= '0; pidx <= last_lane;
+                        ric <= '0; roc <= '0; pidx <= last_lane; rs_valid <= 1'b0;
                         for (m = 0; m < 5; m++) acc_l[m] <= '0;
                         fsm <= RECOMB;
                     end else drain_cnt <= drain_cnt - 6'd1;
                 end
 
-                // recombine: issue A[ℓ]·r^{eℓ}, accumulate the L products limb-wise
+                // recombine: pre-select A[ric]/rp[pidx] (stage 1) → issue (stage 2,
+                // via the mux) → accumulate the L products limb-wise on return
                 RECOMB: begin
                     if (ric < L[LB-1:0]) begin
+                        rsa      <= A[ric];
+                        rsb      <= rp[pidx];
+                        rs_valid <= 1'b1;
                         ric  <= ric + 5'd1;
                         pidx <= (pidx == 5'd0) ? L[LB-1:0]-5'd1 : pidx - 5'd1;
-                    end
+                    end else rs_valid <= 1'b0;
                     if (mm_out_valid) begin
                         for (m = 0; m < 5; m++)
                             acc_l[m] <= acc_l[m] + {6'b0, mm_c_l[m]};

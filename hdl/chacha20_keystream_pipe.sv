@@ -108,7 +108,7 @@ module chacha20_keystream_pipe #(
     logic         vld_r [U];
 
     logic         started;
-    logic [31:0]  next_ctr, injected, total;
+    logic [31:0]  next_ctr, injected, total, total_m1;
 
     // -------- emit / advance -------------------------------------------------
     wire [511:0] fb_state = apply_step(st_r[U-1], 3'(U-1));    // last ARX step
@@ -131,9 +131,12 @@ module chacha20_keystream_pipe #(
     logic [511:0] sbuf;
     logic [1:0]   beat;
     logic [31:0]  streamed;
-    wire          last_blk = (streamed == total - 32'd1);
+    // Equality compares (no 32-bit subtract/magnitude carry chain): streamed and
+    // injected only count up to total, so `< total` ≡ `!= total`, and the `-1` is
+    // precomputed once at start (total_m1).
+    wire          last_blk = (streamed == total_m1);
     wire          rd_en    = (sfsm == S_IDLE) && started && !fifo_empty
-                             && (streamed < total);
+                             && (streamed != total);
 
     integer s;
     always_ff @(posedge clk or negedge rst_n) begin
@@ -150,6 +153,7 @@ module chacha20_keystream_pipe #(
             if (start && |num_blocks && !started) begin
                 started  <= 1'b1;
                 total    <= num_blocks;
+                total_m1 <= num_blocks - 32'd1;
                 next_ctr <= start_ctr;
                 injected <= '0;
                 streamed <= '0;
@@ -175,7 +179,7 @@ module chacha20_keystream_pipe #(
                     ctr_r[0] <= ctr_r[U-1];
                     rc_r[0]  <= rc_r[U-1] + 4'd1;
                     vld_r[0] <= 1'b1;
-                end else if (injected < total) begin
+                end else if (injected != total) begin
                     st_r[0]  <= mk_init(next_ctr);
                     ctr_r[0] <= next_ctr;
                     rc_r[0]  <= 4'd0;
