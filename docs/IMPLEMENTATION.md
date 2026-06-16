@@ -15,9 +15,9 @@ produced by the scripted flow in [`../vivado/`](../vivado/).
 | Metric | Result |
 |---|---|
 | **Sustained throughput** | **~976 MB/s** steady-state (≈ 1 GB/s) @ 150 MHz — proven in simulation (`test_throughput`, 16 KB encrypt) |
-| Timing @ 150 MHz | **NOT met** — setup WNS = **−0.409 ns** → **Fmax ≈ 141 MHz** |
-| Limiting path | 20-way operand mux (`rp[pidx]`/`A[lane]`) into the Poly1305 modmul DSP inputs — **route-dominated (congestion)** |
-| Utilization | 14.0k LUT (26%) · 26.3k FF (25%) · 100 DSP48E1 (45%) |
+| Timing @ 150 MHz | **NOT met** — **Fmax ≈ 145–147 MHz** after the bounded RTL closure pass (commit `597d320`; was 141 MHz) |
+| Limiting path | route-dominated congestion into the 100-DSP Poly1305 modmul (operand broadcast); a distributed wall, placement-noisy. See [TIMING_CLOSURE.md](TIMING_CLOSURE.md) for options to reach 150 |
+| Utilization | ~14–19k LUT · ~26k FF · 100 DSP48E1 (45%) |
 
 The design hits its **~1 GB/s throughput goal** in cycle-efficiency: two parallel
 engines — an **independent-lane rᴺ Poly1305** (L=20, ~1 block/cycle) and an
