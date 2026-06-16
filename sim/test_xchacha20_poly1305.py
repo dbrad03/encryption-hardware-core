@@ -371,6 +371,7 @@ def runner():
         hdl / "poly1305_modmul.sv",
         hdl / "poly1305_mac.sv",
         hdl / "xor_stage.sv",
+        hdl / "axis_skid.sv",
         hdl / "tag_compare.sv",
         hdl / "xchacha20_poly1305.sv",
     ]

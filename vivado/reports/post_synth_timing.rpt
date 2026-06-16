@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
-| Date         : Tue Jun 16 01:18:51 2026
+| Date         : Tue Jun 16 01:46:07 2026
 | Host         : darchb running 64-bit Arch Linux
 | Command      : report_timing_summary -file /home/darchb/Projects/xchacha20-poly1305/vivado/reports/post_synth_timing.rpt
 | Design       : xchacha20_poly1305_axil
@@ -138,7 +138,7 @@ Table of Contents
 
     WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
     -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
-     -2.048     -231.571                    215                22325        0.189        0.000                      0                22325        2.353        0.000                       0                 12965  
+     -0.657       -0.657                      1                23531        0.189        0.000                      0                23531        2.353        0.000                       0                 13448  
 
 
 Timing constraints are not met.
@@ -161,7 +161,7 @@ clk_fast  {0.000 3.333}        6.667           149.992
 
 Clock             WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
 -----             -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
-clk_fast           -2.048     -231.571                    215                22325        0.189        0.000                      0                22325        2.353        0.000                       0                 12965  
+clk_fast           -0.657       -0.657                      1                23531        0.189        0.000                      0                23531        2.353        0.000                       0                 13448  
 
 
 ------------------------------------------------------------------------------------------------
@@ -192,7 +192,7 @@ Path Group    From Clock    To Clock          WNS(ns)      TNS(ns)  TNS Failing 
 From Clock:  clk_fast
   To Clock:  clk_fast
 
-Setup :          215  Failing Endpoints,  Worst Slack       -2.048ns,  Total Violation     -231.571ns
+Setup :            1  Failing Endpoint ,  Worst Slack       -0.657ns,  Total Violation       -0.657ns
 Hold  :            0  Failing Endpoints,  Worst Slack        0.189ns,  Total Violation        0.000ns
 PW    :            0  Failing Endpoints,  Worst Slack        2.353ns,  Total Violation        0.000ns
 ---------------------------------------------------------------------------------------------------
@@ -200,20 +200,18 @@ PW    :            0  Failing Endpoints,  Worst Slack        2.353ns,  Total Vio
 
 Max Delay Paths
 --------------------------------------------------------------------------------------
-Slack (VIOLATED) :        -2.048ns  (required time - arrival time)
-  Source:                 u_core/u_poly/h_reg[71]/C
-                            (rising edge-triggered cell FDCE clocked by clk_fast  {rise@0.000ns fall@3.333ns period=6.667ns})
-  Destination:            u_core/u_poly/tag_reg[125]/D
-                            (rising edge-triggered cell FDCE clocked by clk_fast  {rise@0.000ns fall@3.333ns period=6.667ns})
+Slack (VIOLATED) :        -0.657ns  (required time - arrival time)
+  Source:                 s_axis_tvalid
+                            (input port clocked by clk_fast  {rise@0.000ns fall@3.333ns period=6.667ns})
+  Destination:            s_axis_tready
+                            (output port clocked by clk_fast  {rise@0.000ns fall@3.333ns period=6.667ns})
   Path Group:             clk_fast
-  Path Type:              Setup (Max at Slow Process Corner)
+  Path Type:              Max at Slow Process Corner
   Requirement:            6.667ns  (clk_fast rise@6.667ns - clk_fast rise@0.000ns)
-  Data Path Delay:        8.740ns  (logic 5.545ns (63.444%)  route 3.195ns (36.556%))
-  Logic Levels:           36  (CARRY4=32 LUT4=1 LUT6=3)
-  Clock Path Skew:        -0.049ns (DCD - SCD + CPR)
-    Destination Clock Delay (DCD):    0.924ns = ( 7.591 - 6.667 ) 
-    Source Clock Delay      (SCD):    0.973ns
-    Clock Pessimism Removal (CPR):    0.000ns
+  Data Path Delay:        3.289ns  (logic 0.372ns (11.310%)  route 2.917ns (88.690%))
+  Logic Levels:           3  (LUT4=1 LUT5=1 LUT6=1)
+  Input Delay:            2.000ns
+  Output Delay:           2.000ns
   Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
     Total System Jitter     (TSJ):    0.071ns
     Total Input Jitter      (TIJ):    0.000ns
@@ -224,132 +222,28 @@ Slack (VIOLATED) :        -2.048ns  (required time - arrival time)
   -------------------------------------------------------------------    -------------------
                          (clock clk_fast rise edge)
                                                       0.000     0.000 r  
-                                                      0.000     0.000 r  s_axi_aclk (IN)
-                         net (fo=12964, unset)        0.973     0.973    u_core/u_poly/s_axi_aclk
-                         FDCE                                         r  u_core/u_poly/h_reg[71]/C
-  -------------------------------------------------------------------    -------------------
-                         FDCE (Prop_fdce_C_Q)         0.518     1.491 f  u_core/u_poly/h_reg[71]/Q
-                         net (fo=4, unplaced)         0.765     2.256    u_core/u_poly/h_reg_n_0_[71]
-                         LUT4 (Prop_lut4_I1_O)        0.295     2.551 r  u_core/u_poly/tag[127]_i_33/O
-                         net (fo=1, unplaced)         0.902     3.453    u_core/u_poly/tag[127]_i_33_n_0
-                         LUT6 (Prop_lut6_I1_O)        0.124     3.577 r  u_core/u_poly/tag[127]_i_18/O
-                         net (fo=1, unplaced)         0.964     4.541    u_core/u_poly/tag[127]_i_18_n_0
-                         LUT6 (Prop_lut6_I0_O)        0.124     4.665 r  u_core/u_poly/tag[127]_i_8/O
-                         net (fo=127, unplaced)       0.555     5.220    u_core/u_poly/tag[127]_i_8_n_0
-                         LUT6 (Prop_lut6_I2_O)        0.124     5.344 r  u_core/u_poly/tag[3]_i_5/O
-                         net (fo=1, unplaced)         0.000     5.344    u_core/u_poly/tag[3]_i_5_n_0
-                         CARRY4 (Prop_carry4_S[0]_CO[3])
-                                                      0.513     5.857 r  u_core/u_poly/tag_reg[3]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.009     5.866    u_core/u_poly/tag_reg[3]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     5.983 r  u_core/u_poly/tag_reg[7]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     5.983    u_core/u_poly/tag_reg[7]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     6.100 r  u_core/u_poly/tag_reg[11]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     6.100    u_core/u_poly/tag_reg[11]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     6.217 r  u_core/u_poly/tag_reg[15]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     6.217    u_core/u_poly/tag_reg[15]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     6.334 r  u_core/u_poly/tag_reg[19]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     6.334    u_core/u_poly/tag_reg[19]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     6.451 r  u_core/u_poly/tag_reg[23]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     6.451    u_core/u_poly/tag_reg[23]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     6.568 r  u_core/u_poly/tag_reg[27]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     6.568    u_core/u_poly/tag_reg[27]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     6.685 r  u_core/u_poly/tag_reg[31]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     6.685    u_core/u_poly/tag_reg[31]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     6.802 r  u_core/u_poly/tag_reg[35]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     6.802    u_core/u_poly/tag_reg[35]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     6.919 r  u_core/u_poly/tag_reg[39]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     6.919    u_core/u_poly/tag_reg[39]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     7.036 r  u_core/u_poly/tag_reg[43]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     7.036    u_core/u_poly/tag_reg[43]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     7.153 r  u_core/u_poly/tag_reg[47]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     7.153    u_core/u_poly/tag_reg[47]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     7.270 r  u_core/u_poly/tag_reg[51]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     7.270    u_core/u_poly/tag_reg[51]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     7.387 r  u_core/u_poly/tag_reg[55]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     7.387    u_core/u_poly/tag_reg[55]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     7.504 r  u_core/u_poly/tag_reg[59]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     7.504    u_core/u_poly/tag_reg[59]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     7.621 r  u_core/u_poly/tag_reg[63]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     7.621    u_core/u_poly/tag_reg[63]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     7.738 r  u_core/u_poly/tag_reg[67]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     7.738    u_core/u_poly/tag_reg[67]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     7.855 r  u_core/u_poly/tag_reg[71]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     7.855    u_core/u_poly/tag_reg[71]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     7.972 r  u_core/u_poly/tag_reg[75]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     7.972    u_core/u_poly/tag_reg[75]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     8.089 r  u_core/u_poly/tag_reg[79]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     8.089    u_core/u_poly/tag_reg[79]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     8.206 r  u_core/u_poly/tag_reg[83]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     8.206    u_core/u_poly/tag_reg[83]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     8.323 r  u_core/u_poly/tag_reg[87]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     8.323    u_core/u_poly/tag_reg[87]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     8.440 r  u_core/u_poly/tag_reg[91]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     8.440    u_core/u_poly/tag_reg[91]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     8.557 r  u_core/u_poly/tag_reg[95]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     8.557    u_core/u_poly/tag_reg[95]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     8.674 r  u_core/u_poly/tag_reg[99]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     8.674    u_core/u_poly/tag_reg[99]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     8.791 r  u_core/u_poly/tag_reg[103]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     8.791    u_core/u_poly/tag_reg[103]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     8.908 r  u_core/u_poly/tag_reg[107]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     8.908    u_core/u_poly/tag_reg[107]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     9.025 r  u_core/u_poly/tag_reg[111]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     9.025    u_core/u_poly/tag_reg[111]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     9.142 r  u_core/u_poly/tag_reg[115]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     9.142    u_core/u_poly/tag_reg[115]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     9.259 r  u_core/u_poly/tag_reg[119]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     9.259    u_core/u_poly/tag_reg[119]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     9.376 r  u_core/u_poly/tag_reg[123]_i_1/CO[3]
-                         net (fo=1, unplaced)         0.000     9.376    u_core/u_poly/tag_reg[123]_i_1_n_0
-                         CARRY4 (Prop_carry4_CI_O[1])
-                                                      0.337     9.713 r  u_core/u_poly/tag_reg[127]_i_1/O[1]
-                         net (fo=1, unplaced)         0.000     9.713    u_core/u_poly/fin[125]
-                         FDCE                                         r  u_core/u_poly/tag_reg[125]/D
+                         input delay                  2.000     2.000    
+                                                      0.000     2.000 r  s_axis_tvalid (IN)
+                         net (fo=8, unset)            0.973     2.973    u_core/u_xor/s_axis_tvalid
+                         LUT4 (Prop_lut4_I1_O)        0.124     3.097 r  u_core/u_xor/s_axis_tready_INST_0_i_3/O
+                         net (fo=7, unplaced)         0.484     3.581    u_core/u_poly/xct_tvalid
+                         LUT6 (Prop_lut6_I3_O)        0.124     3.705 r  u_core/u_poly/s_axis_tready_INST_0_i_1/O
+                         net (fo=8, unplaced)         0.487     4.192    u_core/u_poly/mac_taken_reg
+                         LUT5 (Prop_lut5_I0_O)        0.124     4.316 r  u_core/u_poly/s_axis_tready_INST_0/O
+                         net (fo=0)                   0.973     5.289    s_axis_tready
+                                                                      r  s_axis_tready (OUT)
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_fast rise edge)
                                                       6.667     6.667 r  
-                                                      0.000     6.667 r  s_axi_aclk (IN)
-                         net (fo=12964, unset)        0.924     7.591    u_core/u_poly/s_axi_aclk
-                         FDCE                                         r  u_core/u_poly/tag_reg[125]/C
-                         clock pessimism              0.000     7.591    
-                         clock uncertainty           -0.035     7.556    
-                         FDCE (Setup_fdce_C_D)        0.109     7.665    u_core/u_poly/tag_reg[125]
+                         clock pessimism              0.000     6.667    
+                         clock uncertainty           -0.035     6.632    
+                         output delay                -2.000     4.632    
   -------------------------------------------------------------------
-                         required time                          7.665    
-                         arrival time                          -9.713    
+                         required time                          4.632    
+                         arrival time                          -5.289    
   -------------------------------------------------------------------
-                         slack                                 -2.048    
+                         slack                                 -0.657    
 
 
 
@@ -377,7 +271,7 @@ Slack (MET) :             0.189ns  (arrival time - required time)
                          (clock clk_fast rise edge)
                                                       0.000     0.000 r  
                                                       0.000     0.000 r  s_axi_aclk (IN)
-                         net (fo=12964, unset)        0.410     0.410    u_core/u_ks/s_axi_aclk
+                         net (fo=13447, unset)        0.410     0.410    u_core/u_ks/s_axi_aclk
                          FDRE                                         r  u_core/u_ks/blocks_left_reg[27]/C
   -------------------------------------------------------------------    -------------------
                          FDRE (Prop_fdre_C_Q)         0.164     0.574 r  u_core/u_ks/blocks_left_reg[27]/Q
@@ -391,7 +285,7 @@ Slack (MET) :             0.189ns  (arrival time - required time)
                          (clock clk_fast rise edge)
                                                       0.000     0.000 r  
                                                       0.000     0.000 r  s_axi_aclk (IN)
-                         net (fo=12964, unset)        0.432     0.432    u_core/u_ks/s_axi_aclk
+                         net (fo=13447, unset)        0.432     0.432    u_core/u_ks/s_axi_aclk
                          FDRE                                         r  u_core/u_ks/blocks_left_reg[28]/C
                          clock pessimism              0.000     0.432    
                          FDRE (Hold_fdre_C_D)         0.134     0.566    u_core/u_ks/blocks_left_reg[28]

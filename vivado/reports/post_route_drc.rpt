@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
-| Date         : Tue Jun 16 01:20:53 2026
+| Date         : Tue Jun 16 01:48:17 2026
 | Host         : darchb running 64-bit Arch Linux
 | Command      : report_drc -file /home/darchb/Projects/xchacha20-poly1305/vivado/reports/post_route_drc.rpt
 | Design       : xchacha20_poly1305_axil
@@ -24,11 +24,11 @@ Table of Contents
       Design limits: <entire design considered>
            Ruledeck: default
              Max checks: <unlimited>
-             Checks found: 137
+             Checks found: 179
 +--------+----------+------------------------+--------+
 | Rule   | Severity | Description            | Checks |
 +--------+----------+------------------------+--------+
-| DPIP-1 | Warning  | Input pipelining       | 36     |
+| DPIP-1 | Warning  | Input pipelining       | 78     |
 | DPOP-2 | Warning  | MREG Output pipelining | 100    |
 | ZPS7-1 | Warning  | PS7 block required     | 1      |
 +--------+----------+------------------------+--------+
@@ -42,177 +42,387 @@ Related violations: <none>
 
 DPIP-1#2 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__1 input u_core/u_poly/u_modmul/p_0_out__1/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out input u_core/u_poly/u_modmul/p_0_out/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#3 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__16 input u_core/u_poly/u_modmul/p_0_out__16/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__10 input u_core/u_poly/u_modmul/p_0_out__10/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#4 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__23 input u_core/u_poly/u_modmul/p_0_out__23/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__10 input u_core/u_poly/u_modmul/p_0_out__10/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#5 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__42 input u_core/u_poly/u_modmul/p_0_out__42/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__11 input u_core/u_poly/u_modmul/p_0_out__11/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#6 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__43 input u_core/u_poly/u_modmul/p_0_out__43/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__13 input u_core/u_poly/u_modmul/p_0_out__13/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#7 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__53 input u_core/u_poly/u_modmul/p_0_out__53/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__14 input u_core/u_poly/u_modmul/p_0_out__14/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#8 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__57 input u_core/u_poly/u_modmul/p_0_out__57/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__15 input u_core/u_poly/u_modmul/p_0_out__15/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#9 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__60 input u_core/u_poly/u_modmul/p_0_out__60/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__15 input u_core/u_poly/u_modmul/p_0_out__15/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#10 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__60 input u_core/u_poly/u_modmul/p_0_out__60/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__16 input u_core/u_poly/u_modmul/p_0_out__16/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#11 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__61 input u_core/u_poly/u_modmul/p_0_out__61/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__17 input u_core/u_poly/u_modmul/p_0_out__17/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#12 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__63 input u_core/u_poly/u_modmul/p_0_out__63/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__18 input u_core/u_poly/u_modmul/p_0_out__18/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#13 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__63 input u_core/u_poly/u_modmul/p_0_out__63/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__18 input u_core/u_poly/u_modmul/p_0_out__18/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#14 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__64 input u_core/u_poly/u_modmul/p_0_out__64/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__2 input u_core/u_poly/u_modmul/p_0_out__2/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#15 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__64 input u_core/u_poly/u_modmul/p_0_out__64/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__22 input u_core/u_poly/u_modmul/p_0_out__22/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#16 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__65 input u_core/u_poly/u_modmul/p_0_out__65/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__24 input u_core/u_poly/u_modmul/p_0_out__24/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#17 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__65 input u_core/u_poly/u_modmul/p_0_out__65/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__27 input u_core/u_poly/u_modmul/p_0_out__27/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#18 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__67 input u_core/u_poly/u_modmul/p_0_out__67/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__28 input u_core/u_poly/u_modmul/p_0_out__28/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#19 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__69 input u_core/u_poly/u_modmul/p_0_out__69/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__29 input u_core/u_poly/u_modmul/p_0_out__29/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#20 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__77 input u_core/u_poly/u_modmul/p_0_out__77/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__29 input u_core/u_poly/u_modmul/p_0_out__29/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#21 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__79 input u_core/u_poly/u_modmul/p_0_out__79/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__30 input u_core/u_poly/u_modmul/p_0_out__30/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#22 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__79 input u_core/u_poly/u_modmul/p_0_out__79/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__30 input u_core/u_poly/u_modmul/p_0_out__30/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#23 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__80 input u_core/u_poly/u_modmul/p_0_out__80/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__31 input u_core/u_poly/u_modmul/p_0_out__31/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#24 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__81 input u_core/u_poly/u_modmul/p_0_out__81/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__32 input u_core/u_poly/u_modmul/p_0_out__32/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#25 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__81 input u_core/u_poly/u_modmul/p_0_out__81/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__34 input u_core/u_poly/u_modmul/p_0_out__34/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#26 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__82 input u_core/u_poly/u_modmul/p_0_out__82/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__39 input u_core/u_poly/u_modmul/p_0_out__39/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#27 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__83 input u_core/u_poly/u_modmul/p_0_out__83/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__39 input u_core/u_poly/u_modmul/p_0_out__39/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#28 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__83 input u_core/u_poly/u_modmul/p_0_out__83/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__4 input u_core/u_poly/u_modmul/p_0_out__4/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#29 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__87 input u_core/u_poly/u_modmul/p_0_out__87/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__40 input u_core/u_poly/u_modmul/p_0_out__40/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#30 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__88 input u_core/u_poly/u_modmul/p_0_out__88/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__40 input u_core/u_poly/u_modmul/p_0_out__40/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#31 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__9 input u_core/u_poly/u_modmul/p_0_out__9/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__43 input u_core/u_poly/u_modmul/p_0_out__43/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#32 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__91 input u_core/u_poly/u_modmul/p_0_out__91/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__43 input u_core/u_poly/u_modmul/p_0_out__43/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#33 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__92 input u_core/u_poly/u_modmul/p_0_out__92/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__44 input u_core/u_poly/u_modmul/p_0_out__44/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#34 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__93 input u_core/u_poly/u_modmul/p_0_out__93/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__44 input u_core/u_poly/u_modmul/p_0_out__44/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#35 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__95 input u_core/u_poly/u_modmul/p_0_out__95/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__45 input u_core/u_poly/u_modmul/p_0_out__45/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPIP-1#36 Warning
 Input pipelining  
-DSP u_core/u_poly/u_modmul/p_0_out__97 input u_core/u_poly/u_modmul/p_0_out__97/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+DSP u_core/u_poly/u_modmul/p_0_out__45 input u_core/u_poly/u_modmul/p_0_out__45/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#37 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__46 input u_core/u_poly/u_modmul/p_0_out__46/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#38 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__46 input u_core/u_poly/u_modmul/p_0_out__46/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#39 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__47 input u_core/u_poly/u_modmul/p_0_out__47/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#40 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__48 input u_core/u_poly/u_modmul/p_0_out__48/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#41 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__49 input u_core/u_poly/u_modmul/p_0_out__49/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#42 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__50 input u_core/u_poly/u_modmul/p_0_out__50/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#43 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__50 input u_core/u_poly/u_modmul/p_0_out__50/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#44 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__52 input u_core/u_poly/u_modmul/p_0_out__52/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#45 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__56 input u_core/u_poly/u_modmul/p_0_out__56/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#46 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__62 input u_core/u_poly/u_modmul/p_0_out__62/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#47 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__62 input u_core/u_poly/u_modmul/p_0_out__62/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#48 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__64 input u_core/u_poly/u_modmul/p_0_out__64/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#49 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__66 input u_core/u_poly/u_modmul/p_0_out__66/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#50 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__66 input u_core/u_poly/u_modmul/p_0_out__66/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#51 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__67 input u_core/u_poly/u_modmul/p_0_out__67/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#52 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__67 input u_core/u_poly/u_modmul/p_0_out__67/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#53 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__68 input u_core/u_poly/u_modmul/p_0_out__68/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#54 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__72 input u_core/u_poly/u_modmul/p_0_out__72/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#55 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__74 input u_core/u_poly/u_modmul/p_0_out__74/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#56 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__74 input u_core/u_poly/u_modmul/p_0_out__74/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#57 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__75 input u_core/u_poly/u_modmul/p_0_out__75/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#58 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__76 input u_core/u_poly/u_modmul/p_0_out__76/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#59 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__77 input u_core/u_poly/u_modmul/p_0_out__77/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#60 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__78 input u_core/u_poly/u_modmul/p_0_out__78/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#61 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__79 input u_core/u_poly/u_modmul/p_0_out__79/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#62 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__8 input u_core/u_poly/u_modmul/p_0_out__8/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#63 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__80 input u_core/u_poly/u_modmul/p_0_out__80/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#64 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__82 input u_core/u_poly/u_modmul/p_0_out__82/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#65 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__84 input u_core/u_poly/u_modmul/p_0_out__84/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#66 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__84 input u_core/u_poly/u_modmul/p_0_out__84/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#67 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__86 input u_core/u_poly/u_modmul/p_0_out__86/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#68 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__86 input u_core/u_poly/u_modmul/p_0_out__86/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#69 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__87 input u_core/u_poly/u_modmul/p_0_out__87/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#70 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__89 input u_core/u_poly/u_modmul/p_0_out__89/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#71 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__89 input u_core/u_poly/u_modmul/p_0_out__89/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#72 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__90 input u_core/u_poly/u_modmul/p_0_out__90/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#73 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__90 input u_core/u_poly/u_modmul/p_0_out__90/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#74 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__92 input u_core/u_poly/u_modmul/p_0_out__92/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#75 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__95 input u_core/u_poly/u_modmul/p_0_out__95/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#76 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__97 input u_core/u_poly/u_modmul/p_0_out__97/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#77 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__98 input u_core/u_poly/u_modmul/p_0_out__98/A[29:0] is not pipelined. Pipelining DSP48 input will improve performance.
+Related violations: <none>
+
+DPIP-1#78 Warning
+Input pipelining  
+DSP u_core/u_poly/u_modmul/p_0_out__98 input u_core/u_poly/u_modmul/p_0_out__98/B[17:0] is not pipelined. Pipelining DSP48 input will improve performance.
 Related violations: <none>
 
 DPOP-2#1 Warning

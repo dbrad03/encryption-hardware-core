@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
-| Date         : Tue Jun 16 01:18:50 2026
+| Date         : Tue Jun 16 01:46:06 2026
 | Host         : darchb running 64-bit Arch Linux
 | Command      : report_utilization -hierarchical -file /home/darchb/Projects/xchacha20-poly1305/vivado/reports/post_synth_utilization.rpt
 | Design       : xchacha20_poly1305_axil
@@ -22,18 +22,19 @@ Table of Contents
 +-----------------------------+-------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
 |           Instance          |             Module            | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs  | RAMB36 | RAMB18 | DSP Blocks |
 +-----------------------------+-------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
-| xchacha20_poly1305_axil     |                         (top) |      10113 |      10013 |       0 |  100 | 12765 |      0 |      0 |        100 |
+| xchacha20_poly1305_axil     |                         (top) |      10152 |      10052 |       0 |  100 | 13248 |      0 |      0 |        100 |
 |   (xchacha20_poly1305_axil) |                         (top) |        111 |        111 |       0 |    0 |   687 |      0 |      0 |          0 |
-|   u_core                    |            xchacha20_poly1305 |      10002 |       9902 |       0 |  100 | 12078 |      0 |      0 |        100 |
-|     (u_core)                |            xchacha20_poly1305 |        308 |        308 |       0 |    0 |  1368 |      0 |      0 |          0 |
+|   u_core                    |            xchacha20_poly1305 |      10041 |       9941 |       0 |  100 | 12561 |      0 |      0 |        100 |
+|     (u_core)                |            xchacha20_poly1305 |        301 |        301 |       0 |    0 |  1368 |      0 |      0 |          0 |
 |     u_hchacha               |                     hchacha20 |       1746 |       1746 |       0 |    0 |   786 |      0 |      0 |          0 |
 |       core                  |                 chacha20_core |       1746 |       1746 |       0 |    0 |   786 |      0 |      0 |          0 |
-|     u_ks                    |            chacha20_keystream |       3053 |       3053 |       0 |    0 |  1971 |      0 |      0 |          0 |
-|       (u_ks)                |            chacha20_keystream |        603 |        603 |       0 |    0 |   585 |      0 |      0 |          0 |
+|     u_ks                    |            chacha20_keystream |       2921 |       2921 |       0 |    0 |  1971 |      0 |      0 |          0 |
+|       (u_ks)                |            chacha20_keystream |        471 |        471 |       0 |    0 |   585 |      0 |      0 |          0 |
 |       core                  | chacha20_core__parameterized0 |       2450 |       2450 |       0 |    0 |  1386 |      0 |      0 |          0 |
-|     u_poly                  |                  poly1305_mac |       4723 |       4623 |       0 |  100 |  7950 |      0 |      0 |        100 |
-|       (u_poly)              |                  poly1305_mac |        450 |        450 |       0 |    0 |  1610 |      0 |      0 |          0 |
-|       u_modmul              |               poly1305_modmul |       4273 |       4173 |       0 |  100 |  6340 |      0 |      0 |        100 |
+|     u_oskid                 |                     axis_skid |        198 |        198 |       0 |    0 |   290 |      0 |      0 |          0 |
+|     u_poly                  |                  poly1305_mac |       4704 |       4604 |       0 |  100 |  8143 |      0 |      0 |        100 |
+|       (u_poly)              |                  poly1305_mac |        430 |        430 |       0 |    0 |  1803 |      0 |      0 |          0 |
+|       u_modmul              |               poly1305_modmul |       4274 |       4174 |       0 |  100 |  6340 |      0 |      0 |        100 |
 |     u_tc                    |                   tag_compare |        165 |        165 |       0 |    0 |     2 |      0 |      0 |          0 |
 +-----------------------------+-------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
 

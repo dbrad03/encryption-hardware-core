@@ -178,9 +178,10 @@ module xchacha20_poly1305 (
     // stream and Poly1305; xor_stage advances only when both have taken it.
     // While xct_tready is low the xor_stage inputs hold, so xct_tdata is stable.
     // -----------------------------------------------------------------------
+    wire         mo_tready;                          // skid-buffer input-ready
     wire pay_ct_valid = xct_tvalid;                 // implies state==FEED_PAY
     wire out_offer    = pay_ct_valid && !out_taken;
-    wire out_hs       = out_offer && m_axis_tready;
+    wire out_hs       = out_offer && mo_tready;      // mo_* = skid-buffer input
     wire mac_offer    = pay_ct_valid && !mac_taken;
     wire mac_hs       = mac_offer && poly_tready;
     wire out_ok       = out_taken || out_hs;
@@ -190,11 +191,21 @@ module xchacha20_poly1305 (
     // -----------------------------------------------------------------------
     // Datapath routing
     // -----------------------------------------------------------------------
-    // Output stream — only the payload phase drives it.
-    assign m_axis_tvalid = out_offer;
-    assign m_axis_tdata  = xct_tdata;
-    assign m_axis_tkeep  = xct_tkeep;
-    assign m_axis_tlast  = xct_tlast;
+    // Output stream — the tee drives the skid-buffer input (mo_*); the skid
+    // buffer (below) registers the external m_axis port so the combinational
+    // datapath never drives the output directly (timing).
+    wire         mo_tvalid = out_offer;
+    wire [127:0] mo_tdata  = xct_tdata;
+    wire [15:0]  mo_tkeep  = xct_tkeep;
+    wire         mo_tlast  = xct_tlast;
+
+    axis_skid #(.DW(128), .KW(16)) u_oskid (
+        .clk(clk), .rst_n(rst_n),
+        .s_tdata(mo_tdata), .s_tkeep(mo_tkeep), .s_tlast(mo_tlast),
+        .s_tvalid(mo_tvalid), .s_tready(mo_tready),
+        .m_tdata(m_axis_tdata), .m_tkeep(m_axis_tkeep), .m_tlast(m_axis_tlast),
+        .m_tvalid(m_axis_tvalid), .m_tready(m_axis_tready)
+    );
 
     // Input stream ready — routed to Poly1305 (AAD) or xor_stage (payload).
     always_comb begin

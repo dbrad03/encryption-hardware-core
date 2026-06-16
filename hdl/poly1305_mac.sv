@@ -96,8 +96,8 @@ module poly1305_mac (
     // -----------------------------------------------------------------------
     // State
     // -----------------------------------------------------------------------
-    typedef enum logic [2:0] {
-        IDLE, POW_ISSUE, POW_WAIT, ACCEPT, PROC, NORM, FINAL, DONE
+    typedef enum logic [3:0] {
+        IDLE, POW_ISSUE, POW_WAIT, ACCEPT, PROC, NORM, FINAL, FRZ_LO, FRZ_HI, DONE
     } fsm_e;
     fsm_e fsm;
 
@@ -114,10 +114,12 @@ module poly1305_mac (
     // limb split for the normalise fold-add
     logic [31:0] t0, t1, t2, t3, t4;
 
-    // canonical-freeze nets (computed combinationally below)
+    // canonical-freeze nets / pipeline regs (the h≥p compare and the 128-bit
+    // (hc+s) add are split across cycles so neither is a long single-cycle path)
     logic         ge_p;
-    logic [129:0] hc;
-    logic [128:0] fin;
+    logic [129:0] hc;       // combinational: canonical h mod p
+    logic [129:0] hc_r;     // registered hc
+    logic [64:0]  lo_r;     // registered low-64 sum + carry
 
     // -----------------------------------------------------------------------
     // Modular-multiplier input mux
@@ -237,9 +239,20 @@ module poly1305_mac (
                     end else nj <= nj + 3'd1;
                 end
 
-                FINAL: begin
+                // Canonical freeze + s, pipelined over 3 cycles (one-shot at
+                // message end, so the added latency is free):
+                FINAL: begin           // h ≥ p compare + subtract (no wide add)
+                    hc_r <= hc;
+                    fsm  <= FRZ_LO;
+                end
+                FRZ_LO: begin          // low 64-bit half of (hc + s)
+                    lo_r <= {1'b0, hc_r[63:0]} + {1'b0, s_latch[63:0]};
+                    fsm  <= FRZ_HI;
+                end
+                FRZ_HI: begin          // high 64-bit half (+ carry) → tag
+                    tag <= {(hc_r[127:64] + s_latch[127:64] + {63'b0, lo_r[64]}),
+                            lo_r[63:0]};
                     fsm <= DONE;
-                    tag <= fin[127:0];
                 end
 
                 DONE: begin
@@ -269,7 +282,6 @@ module poly1305_mac (
     always_comb begin
         ge_p = (&h[129:3]) && (h[2:0] >= 3'd3);
         hc   = ge_p ? {127'b0, (h[2:0] - 3'd3)} : h;
-        fin  = {1'b0, hc[127:0]} + {1'b0, s_latch};
     end
 
 endmodule
