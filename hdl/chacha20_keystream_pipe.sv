@@ -112,7 +112,7 @@ module chacha20_keystream_pipe #(
 
     // -------- emit / advance -------------------------------------------------
     wire [511:0] fb_state = apply_step(st_r[U-1], 3'(U-1));    // last ARX step
-    wire [511:0] fb_final = final_add(fb_state, ctr_r[U-1]);
+    (* max_fanout = 4 *) wire [511:0] fb_final = final_add(fb_state, ctr_r[U-1]);
 
     // -------- output FIFO ----------------------------------------------------
     logic [511:0] fifo [DF];

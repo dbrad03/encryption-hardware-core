@@ -47,33 +47,30 @@ quarter-round costs is the two 32-bit adders and two 32-bit XORs.
 
 ## 2. `chacha20_core` — iterative block function
 
-**RFC 8439 §2.1–2.3.** Parameterizable, 42-cycle latency.
+**RFC 8439 §2.1–2.3.** Parameterizable, 82-cycle latency.
 
 Computes the full 20-round ChaCha20 permutation over a 512-bit (16-word) state.
+This is the area-oriented iterative core and is also reused by `hchacha20`.
 
 ### Why it is pipelined the way it is
 
-A naïve design would apply one full quarter-round per cycle, but the
-quarter-round's critical path (`add → xor → add → xor → add → xor → add → xor`)
-is roughly 10.8 ns on Artix-7 — it does **not** close timing at 150 MHz.
+A quarter-round is four sequential ARX steps. Two ARX steps in one cycle was
+still too slow on the Artix-7 fabric, so the current core registers after **each
+single ARX step** (`add → xor → fixed rotate`). The fixed rotate is just wiring;
+the critical logic per cycle is one 32-bit add plus XOR.
 
-The core instead registers state every **half** quarter-round (two ARX steps,
-`add → xor → add → xor` ≈ 5.4 ns), which fits in the 6.67 ns budget with routing
-margin. This is implemented by the `qr_hi` / `qr_lo` functions in the module:
-
-- `qr_hi` = steps 0+1 (rotations 16, 12)
-- `qr_lo` = steps 2+3 (rotations 8, 7)
-
-Each cycle the FSM applies one half-round to all four groups in parallel
-(`apply_half`), alternating **column** groups and **diagonal** groups:
+Each cycle applies one ARX step to all four column or diagonal groups in
+parallel:
 
 ```
-1 double-round = 4 half-rounds (col-hi, col-lo, diag-hi, diag-lo) = 4 cycles
-10 double-rounds                                                  = 40 cycles
-+ 1 cycle load + 1 cycle output                                   = 42 cycles
+1 double-round = 8 ARX-step phases = 8 cycles
+10 double-rounds                   = 80 cycles
++ 1 cycle load + 1 cycle output    = 82 cycles
 ```
 
-Throughput: 150 MHz / 42 cycles × 64 bytes ≈ **228 MB/s**.
+This core closes the 150 MHz target, but its single-instance throughput is low.
+The integrated AEAD therefore uses `chacha20_keystream_pipe`, which keeps
+multiple blocks in flight.
 
 ### The `FINAL_ADD` parameter
 
@@ -88,14 +85,14 @@ parameter lets both `chacha20_keystream` and `hchacha20` reuse one core.
 
 ### FSM
 
-`IDLE → RUNNING (40 half-rounds) → OUTPUT → IDLE`. The `OUTPUT` state performs
+`IDLE → RUNNING (80 ARX steps) → OUTPUT → IDLE`. The `OUTPUT` state performs
 the optional word-wise final addition and pulses `done`.
 
 ---
 
 ## 3. `hchacha20` — nonce extension
 
-**XChaCha §2.2.** 42-cycle latency. Thin wrapper over `chacha20_core` with
+**XChaCha §2.2.** 82-cycle latency. Thin wrapper over `chacha20_core` with
 `FINAL_ADD = 0`.
 
 XChaCha20's 192-bit nonce is too large for ChaCha20's 96-bit nonce field.
@@ -121,104 +118,75 @@ Initial state layout:
 
 ---
 
-## 4. `chacha20_keystream` — counter-mode keystream generator
+## 4. ChaCha20 keystream generators
 
-**RFC 8439 §2.4 / XCHACHA §2.3.** 42 cycles per 64-byte block; AXI4-Stream out.
+There are two keystream modules in the repo:
 
-Drives `chacha20_core` repeatedly with an incrementing block counter and streams
-the keystream out as 128-bit AXI4-Stream beats (4 beats per 64-byte block).
+- `chacha20_keystream`: a simple, tested iterative wrapper around
+  `chacha20_core`. It is useful as a reference implementation and area-oriented
+  alternative.
+- `chacha20_keystream_pipe`: the integrated high-throughput engine used by the
+  AEAD top.
 
-The intended two-pass usage by the (planned) top-level control FSM:
+### `chacha20_keystream_pipe`
 
-- **Pass 1 — Poly1305 key derivation** (`start_ctr = 0`, `num_blocks = 1`):
-  the one-time Poly1305 key `(r, s)` is the first 32 bytes of keystream block 0.
-  The caller samples the raw `block_out[255:0]` on the cycle `block_valid`
-  pulses; the AXI4-Stream output for this pass is ignored. (Clamping of `r` per
-  RFC 8439 §2.5.1 is done downstream, not here.)
-- **Pass 2 — encryption** (`start_ctr = 1`, `num_blocks = ceil(msg_len / 64)`):
-  the AXI4-Stream output is the keystream consumed by `xor_stage`.
+The high-throughput engine is a partial-unroll/interleaved ring:
 
-The two raw/stream outputs let one keystream generator serve both passes.
+- `U=8` ARX-step stages, one double-round per full ring traversal.
+- Eight independent blocks circulate so all ARX datapaths stay busy.
+- A block completes after 10 double-rounds and is final-added, then emitted into
+  a small 512-bit FIFO.
+- The streamer drains each 512-bit block as four 128-bit AXI4-Stream beats.
 
-**`nonce96` packing for XChaCha20:** word 13 = `0x00000000`, words 14–15 =
-nonce bytes 16–23. Combined with the HChaCha20 subkey, this realizes the
-XChaCha20 construction on a standard ChaCha20 core.
+The result is roughly one 64-byte block every 10 cycles, or about **960 MB/s at
+150 MHz** before startup effects. The same raw `block_out`/`block_valid` path is
+used for the block-0 Poly1305 key derivation.
 
-FSM: `IDLE → COMPUTE (run the core, 42 cyc) → STREAM (emit 4 beats, honoring
-backpressure) → IDLE or back to COMPUTE for the next block`. The core never
-stalls mid-block; backpressure is absorbed in `STREAM`.
+**Timing note:** the final closure pass added a `max_fanout` attribute to the
+`fb_final` final-add result so Vivado duplicates the high-fanout path to the FIFO
+and `block_out`. This did not change latency or behavior.
+
+**`nonce96` packing for XChaCha20:** word 13 = `0x00000000`, words 14-15 =
+nonce bytes 16-23. Combined with the HChaCha20 subkey, this realizes the
+XChaCha20 construction on a standard ChaCha20 state.
 
 ---
 
-## 5. `poly1305_mac` — one-time authenticator
+## 5. `poly1305_mac` — independent-lane authenticator
 
-**RFC 8439 §2.5.** 8 cycles per 16-byte block; AXI4-Stream message input.
+**RFC 8439 §2.5.** AXI4-Stream message input, high-throughput lane structure.
 
-Computes the Poly1305 tag:
+The serial Poly1305 recurrence is:
 
 ```
 h = 0
 for each 16-byte block b:
-    h = (h + b_padded) * r   mod (2^130 − 5)
+    h = (h + b_padded) * r   mod (2^130 - 5)
 tag = (h + s) mod 2^128
 ```
 
-`b_padded` sets the bit above the message bytes (bit 128 for a full block; bit
-8·N for a partial final block of N bytes, where N = `$countones(tkeep)`).
+The implemented MAC breaks that recurrence into **20 independent lanes** using
+powers of `r`. Blocks are assigned round-robin to lanes, each lane updates with
+`A[lane] = A[lane] * r^L + block`, and the lanes are recombined at end of
+message. With `L=20`, the shared `poly1305_modmul` can accept one block per
+cycle in the steady state.
 
-### Why 5 × 26-bit limbs
+### `poly1305_modmul`
 
-Poly1305 arithmetic is mod (2^130 − 5), so values are ~130 bits — too wide for a
-single DSP multiply. The accumulator is split into **five 26-bit limbs**:
+The modular multiplier uses a 10 × 10 schoolbook array of 13-bit sub-limbs,
+mapping to **100 DSP48E1** multipliers. The clean 10 × 13-bit split preserves the
+130-bit modulus boundary, which keeps the `2^130 == 5 (mod p)` fold simple.
 
-```
-value = L0 + L1·2^26 + L2·2^52 + L3·2^78 + L4·2^104
-```
+The addend input is delayed to align with the fold stage. Final timing closure
+keeps that delay line in regular registers rather than SRLs, avoiding an
+unhelpful routed SRL endpoint on the previous worst path.
 
-This choice keeps the schoolbook multiply inside 64-bit accumulators: each
-partial product is at most (2^26)² = 2^52, and at most five products accumulate
-into one output column → max 5·2^52 < 2^55. No partial sum overflows 64 bits, so
-no intermediate carry handling is needed inside a column.
+### Precompute and throughput
 
-### Modular reduction (the "× 5" trick)
-
-Because 2^130 ≡ 5 (mod 2^130 − 5), any bits that overflow past limb 4 are folded
-back into limb 0 multiplied by 5. This is done both in the dedicated `REDUCE`
-passes and — importantly — when adding a new block in `LOAD` (this was the
-subject of a fix in commit `b8cb20b`: the `LOAD` carry out of the top limb must
-also be folded by × 5, not dropped).
-
-### FSM and latency
-
-Carry propagation is **pipelined** so no single cycle holds a long carry ripple
-(the original single-cycle reduction was a ~26 ns / ~38 MHz path):
-
-```
-IDLE     → accept a beat (tready high in IDLE)
-LADD     → h += b_padded, one limb/cycle                       (5 cycles)
-LFOLD    → fold the 2^130≡5 overflow, propagate one limb/cycle  (5 cycles)
-ABSMUL/  → h × r: per row, register the 5 DSP products (MUL) then
-ABSADD     accumulate them (ADD) — multiply and wide add never share a cycle
-                                                                (5 × 2 = 10 cycles)
-R0SWEEP/ → mod-(2^130−5) reduction: carry sweep, fold ×5, final
-R0FOLD/    sweep — one limb/cycle                                (≈ 11 cycles)
-R1SWEEP
-        ↳ more blocks?  back to IDLE     ↳ last block?  FINALIZE
-FINALIZE → tag = (h + s) mod 2^128; pulse tag_valid
-```
-
-Per-block latency ≈ **32 cycles**. The arithmetic is bit-identical to a
-single-cycle version (a carry-propagate add split across cycles yields the same
-sum); only latency changes, and the AEAD top absorbs it via the AXI-Stream
-handshake. Combinational helpers use module-level wires for Icarus compatibility.
-
-> **Timing finding (synthesis).** Out-of-context implementation
-> ([`IMPLEMENTATION.md`](IMPLEMENTATION.md)) first showed this module as the
-> critical path (~26 ns single-cycle reduction, ~38 MHz). The pipelining above
-> lifted the design to **~81 MHz**; the remaining Poly1305 limiter is the 26×29
-> limb multiply (two cascaded DSP48E1). Note the ChaCha20 core is close behind at
-> **~90 MHz** (its half-round ARX path), so reaching 150 MHz needs structural
-> work on *both* — see [`IMPLEMENTATION.md`](IMPLEMENTATION.md).
+At message start the MAC precomputes the powers of `r` needed by the lane update
+and recombination schedule. That one-time cost is why the 16 KiB throughput test
+reports lower overall throughput than steady-state throughput. Once filled, the
+MAC keeps pace with the high-throughput ChaCha stream.
 
 ---
 
@@ -292,10 +260,10 @@ VERIFY  → decrypt: latch the constant-time match into auth_ok / auth_valid
 FINISH  → pulse done
 ```
 
-Because `poly1305_mac` re-latches `r` and `s` on every block, the core holds the
+Because `poly1305_mac` uses precomputed powers of `r`, the core holds the
 clamped `r` and `s` registers stable for the whole message. One
-`chacha20_keystream` instance serves both passes: pass-1 beats are discarded
-(only `block_out` is sampled), pass-2 beats feed `xor_stage`.
+`chacha20_keystream_pipe` instance serves both passes: pass-1 beats are
+discarded (only `block_out` is sampled), pass-2 beats feed `xor_stage`.
 
 ### MAC framing — every Poly1305 block is a full 16-byte block
 
@@ -316,9 +284,10 @@ stream (DMA) and `poly1305_mac` — and may advance only when *both* have accept
 it. The core holds `xor_stage`'s `m_axis_ct_tready` low (which freezes its
 combinational inputs, keeping the ciphertext beat stable) until per-beat
 `out_taken` / `mac_taken` flags both set, then pulses ready for exactly one cycle
-to consume one keystream + one plaintext beat. `poly1305_mac` (~1 beat / 8
-cycles, ~300 MB/s @150 MHz) is the slow consumer and paces the pipeline; the
-output DMA races ahead by at most one beat.
+to consume one keystream + one plaintext beat. In the current high-throughput
+design, the interleaved ChaCha stream is the practical steady-state limiter;
+Poly1305 has enough lane-level parallelism to keep up once its precompute is
+amortized.
 
 On **decrypt** the input *is* the ciphertext: it is teed to `xor_stage` (to
 recover plaintext for the output) **and**, tail-masked, to `poly1305_mac` (RFC

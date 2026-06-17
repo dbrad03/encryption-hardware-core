@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
-| Date         : Tue Jun 16 19:22:01 2026
+| Date         : Tue Jun 16 21:50:31 2026
 | Host         : darchb running 64-bit Arch Linux
 | Command      : report_utilization -hierarchical -file /home/darchb/Projects/xchacha20-poly1305/vivado/reports/post_synth_utilization.rpt
 | Design       : xchacha20_poly1305_axil
@@ -22,17 +22,17 @@ Table of Contents
 +-----------------------------+-------------------------+------------+------------+---------+------+-------+--------+--------+------------+
 |           Instance          |          Module         | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs  | RAMB36 | RAMB18 | DSP Blocks |
 +-----------------------------+-------------------------+------------+------------+---------+------+-------+--------+--------+------------+
-| xchacha20_poly1305_axil     |                   (top) |      19411 |      19141 |       0 |  270 | 25032 |      0 |      0 |        100 |
+| xchacha20_poly1305_axil     |                   (top) |      19348 |      19207 |       0 |  141 | 26001 |      0 |      0 |        100 |
 |   (xchacha20_poly1305_axil) |                   (top) |        111 |        111 |       0 |    0 |   687 |      0 |      0 |          0 |
-|   u_core                    |      xchacha20_poly1305 |      19300 |      19030 |       0 |  270 | 24345 |      0 |      0 |        100 |
+|   u_core                    |      xchacha20_poly1305 |      19237 |      19096 |       0 |  141 | 25314 |      0 |      0 |        100 |
 |     (u_core)                |      xchacha20_poly1305 |        301 |        301 |       0 |    0 |  1368 |      0 |      0 |          0 |
 |     u_hchacha               |               hchacha20 |       1531 |       1531 |       0 |    0 |   791 |      0 |      0 |          0 |
 |       core                  |           chacha20_core |       1531 |       1531 |       0 |    0 |   791 |      0 |      0 |          0 |
-|     u_ks                    | chacha20_keystream_pipe |       4371 |       4335 |       0 |   36 |  9209 |      0 |      0 |          0 |
+|     u_ks                    | chacha20_keystream_pipe |       4437 |       4401 |       0 |   36 |  9275 |      0 |      0 |          0 |
 |     u_oskid                 |               axis_skid |        171 |        171 |       0 |    0 |   290 |      0 |      0 |          0 |
-|     u_poly                  |            poly1305_mac |      12755 |      12521 |       0 |  234 | 12684 |      0 |      0 |        100 |
-|       (u_poly)              |            poly1305_mac |       3458 |       3453 |       0 |    5 |  6213 |      0 |      0 |          0 |
-|       u_modmul              |         poly1305_modmul |       9297 |       9068 |       0 |  229 |  6471 |      0 |      0 |        100 |
+|     u_poly                  |            poly1305_mac |      12626 |      12521 |       0 |  105 | 13587 |      0 |      0 |        100 |
+|       (u_poly)              |            poly1305_mac |       3553 |       3548 |       0 |    5 |  6342 |      0 |      0 |          0 |
+|       u_modmul              |         poly1305_modmul |       9073 |       8973 |       0 |  100 |  7245 |      0 |      0 |        100 |
 |     u_tc                    |             tag_compare |        165 |        165 |       0 |    0 |     2 |      0 |      0 |          0 |
 +-----------------------------+-------------------------+------------+------------+---------+------+-------+--------+--------+------------+
 

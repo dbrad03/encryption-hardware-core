@@ -63,7 +63,7 @@ module poly1305_modmul (
     logic [NW-1:0] norm [NI+1][5];            // normalise pipeline
     logic [LAT-1:0] vsr;                      // valid shift register
     // addend aligned to the s3b fold stage (7 register stages from the input)
-    logic [129:0]  add_dl [7];
+    (* shreg_extract = "no" *) logic [129:0]  add_dl [7];
 
     // limb split helpers
     function automatic [LW-1:0] lo(input logic [NW-1:0] x); return x[LW-1:0];          endfunction

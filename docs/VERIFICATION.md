@@ -5,7 +5,7 @@ Every module is verified with [cocotb](https://www.cocotb.org/) 2.0 driving an
 test file is a self-contained runner: it builds its module, runs its tests, and
 emits an FST waveform to `sim/sim_build/<module>.fst`.
 
-**Current status: 41 / 41 tests passing across 9 modules.**
+**Current status: 54 / 54 tests passing.**
 
 ---
 
@@ -62,7 +62,17 @@ emits an FST waveform to `sim/sim_build/<module>.fst`.
 | `test_mid_block_backpressure` | `tready` deasserted mid-block |
 | `test_inter_block_backpressure` | `tready` deasserted between blocks |
 
-### `poly1305_mac` — 5 tests
+### `chacha20_keystream_pipe` — 6 tests
+| Test | What it checks |
+|---|---|
+| `test_single_block_poly_key` | Raw block-0 Poly1305-key path plus streamed beats |
+| `test_two_blocks` | 2-block stream |
+| `test_four_blocks` | 4-block stream |
+| `test_twenty_blocks` | Ring fill, steady state, and drain over a longer run |
+| `test_mid_block_backpressure` | Output backpressure during a block |
+| `test_long_stall_fifo_fill` | Long downstream stall while the internal FIFO fills |
+
+### `poly1305_mac` — 7 tests
 | Test | What it checks |
 |---|---|
 | `test_rfc_vector` | RFC 8439 Appendix A.5 known-answer tag |
@@ -70,6 +80,16 @@ emits an FST waveform to `sim/sim_build/<module>.fst`.
 | `test_partial_last_block` | 17-byte message (1 full + 1 partial block) |
 | `test_back_to_back` | Two MACs without reset; FSM returns to IDLE |
 | `test_backpressure` | 10 idle cycles between beats; tag must match no-gap result |
+| `test_many_groups` | More lane groups than the simplest cases |
+| `test_tail_lengths` | Multiple final-block byte counts |
+
+### `poly1305_modmul` — 4 tests
+| Test | What it checks |
+|---|---|
+| `test_stream_ii1` | Initiation interval 1 streaming multiply |
+| `test_with_addend` | Addend path used by the MAC recombination |
+| `test_with_gaps` | Valid gaps through the pipeline |
+| `test_edge_values` | Edge cases including large/carry-heavy operands |
 
 ### `xor_stage` — 5 tests
 | Test | What it checks |
@@ -88,7 +108,7 @@ emits an FST waveform to `sim/sim_build/<module>.fst`.
 | `test_mismatch_all_bits` | Fully inverted tag → `match = 0` |
 | `test_back_to_back` | Consecutive compares without reset |
 
-### `xchacha20_poly1305` — 9 tests (top-level AEAD core)
+### `xchacha20_poly1305` — 10 tests (top-level AEAD core)
 | Test | What it checks |
 |---|---|
 | `test_xchacha_vector` | draft-irtf-cfrg-xchacha-03 §A.3 known answer, end-to-end |
@@ -100,6 +120,7 @@ emits an FST waveform to `sim/sim_build/<module>.fst`.
 | `test_empty_aad` | `aad_len = 0`, non-empty payload |
 | `test_partial_final_blocks` | Non-16-multiple AAD (13 B) and payload (37 B) padding |
 | `test_output_backpressure` | `m_axis` stalled mid-message; output + tag still correct |
+| `test_throughput` | 16 KiB encrypt, correct ct/tag, ~976 MB/s steady-state at 150 MHz |
 
 ### `xchacha20_poly1305_axil` — 4 tests (AXI-Lite wrapper)
 | Test | What it checks |
@@ -118,18 +139,10 @@ draft-irtf-cfrg-xchacha-03 §A.3 vector.
 ## Running
 
 ```bash
-source .venv/bin/activate
-cd sim
-
-# all modules
-for t in test_chacha20_qround test_chacha20_core test_hchacha20 \
-         test_chacha20_keystream test_poly1305 test_xor_stage test_tag_compare \
-         test_xchacha20_poly1305 test_xchacha20_poly1305_axil; do
-    python "$t.py"
-done
+PATH=$PWD/.venv/bin:$PATH ./scripts/run_tests.sh
 
 # a single module
-python test_poly1305.py
+cd sim && python test_poly1305.py
 ```
 
 Each runner prints a cocotb summary table (`TESTS=n PASS=n FAIL=0`) and leaves a
