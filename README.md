@@ -149,7 +149,6 @@ xchacha20-poly1305/
     ├── REGISTER_MAP.md   AXI-Lite register map + host driver contract
     ├── IMPLEMENTATION.md Synthesis results: area / timing / power
     ├── TIMING_CLOSURE.md Timing-closure record
-    ├── PORTFOLIO_REVIEW.md Senior RTL review + safe claims
     └── ROADMAP.md        Remaining work
 ```
 
