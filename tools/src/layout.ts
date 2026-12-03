@@ -8,7 +8,6 @@ export const getLayoutedElements = async (nodes: Node[], edges: Edge[]) => {
   const visibleNodes = nodes.filter(n => !n.hidden);
   const visibleEdges = edges.filter(e => !e.hidden);
 
-  const elkNodes: any[] = [];
   const nodeMap = new Map();
 
   visibleNodes.forEach(n => {
@@ -61,7 +60,7 @@ export const getLayoutedElements = async (nodes: Node[], edges: Edge[]) => {
     const layoutedGraph = await elk.layout(graph);
     
     // Apply layout to nodes
-    const applyLayout = (elkNode: any, parentX = 0, parentY = 0) => {
+    const applyLayout = (elkNode: any) => {
       const n = nodes.find(node => node.id === elkNode.id);
       if (n) {
         // Elk returns relative positions, React Flow expects relative to parent
@@ -71,12 +70,12 @@ export const getLayoutedElements = async (nodes: Node[], edges: Edge[]) => {
         }
       }
       if (elkNode.children) {
-        elkNode.children.forEach((c: any) => applyLayout(c, elkNode.x, elkNode.y));
+        elkNode.children.forEach((c: any) => applyLayout(c));
       }
     };
     
     if (layoutedGraph.children) {
-      layoutedGraph.children.forEach(c => applyLayout(c, 0, 0));
+      layoutedGraph.children.forEach(c => applyLayout(c));
     }
 
     return { nodes: [...nodes], edges: [...edges] };

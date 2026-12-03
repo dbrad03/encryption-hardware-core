@@ -1,5 +1,6 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { ReactFlow, ReactFlowProvider, useNodesState, useEdgesState, Background, Controls, MiniMap, Panel, useReactFlow } from '@xyflow/react';
+import type { Node, Edge } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { getInitialElements } from './schema-adapter';
 import { getLayoutedElements } from './layout';
@@ -11,11 +12,11 @@ const nodeTypes = {
 };
 
 function Flow() {
-  const [nodes, setNodes, onNodesChange] = useNodesState([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const { fitView } = useReactFlow();
 
-  const processLayout = useCallback(async (currentNodes: any[], currentEdges: any[]) => {
+  const processLayout = useCallback(async (currentNodes: Node[], currentEdges: Edge[]) => {
     // Determine visibility based on parent's expanded state
     const processedNodes = currentNodes.map(n => {
       let isHidden = false;
