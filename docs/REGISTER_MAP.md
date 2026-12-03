@@ -106,10 +106,16 @@ On decrypt the plaintext is streamed out as it is produced, **before**
 authentication finishes. The host must not act on the plaintext until it has
 confirmed `auth_ok = 1`.
 
-## Rust driver (deferred)
+## Host drivers
 
-The userspace driver crate is future work. It will mirror the
-[science-eye Rust pattern](../README.md): `mmap` the AXI-Lite register block,
-expose `seal()` / `open()` methods over typed register accessors, and move bulk
-data through the AXI DMA via `/dev/dma` or a UIO mapping. This document is the
-register contract that crate will target.
+The current board-validated host path is the Python/PYNQ driver in
+[`../sw/xchacha_driver.py`](../sw/xchacha_driver.py). It programs these AXI-Lite
+registers, moves AAD/payload data through AXI DMA, reuses DMA buffers for
+measurement, and enforces the decrypt rule that plaintext is not trusted unless
+`auth_ok = 1`.
+
+A lower-overhead Rust or C userspace driver remains a possible optimization. It
+would mirror the [science-eye Rust pattern](../README.md): `mmap` the AXI-Lite
+register block, expose `seal()` / `open()` methods over typed register
+accessors, and move bulk data through AXI DMA via `/dev/dma` or a UIO mapping.
+This document is the register contract that such a driver would target.

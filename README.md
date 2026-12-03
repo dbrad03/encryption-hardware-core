@@ -14,11 +14,12 @@ suited to high-throughput, line-rate encryption.
 > simulation — primitives, high-throughput encrypt/decrypt core with AAD, and the
 > AXI-Lite control wrapper (**54/54 tests passing**), including the published
 > draft-irtf-cfrg-xchacha-03 §A.3 known-answer vector. Vivado 2025.1 OOC
-> place-and-route for the Zybo Z7-20 target meets the 150 MHz constraint
-> (`WNS=+0.096 ns`, reported Fmax ≈ **152.2 MHz**). Simulation shows
-> **~976 MB/s steady-state payload throughput at 150 MHz** on a 16 KiB encrypt
-> test. Board bring-up, DMA integration, and host-driver validation are still
-> future work.
+> place-and-route for the AEAD core meets the 150 MHz constraint
+> (`WNS=+0.096 ns`, reported Fmax ≈ **152.2 MHz**). The full PS7 + AXI DMA
+> block design also meets 150 MHz post-route (`WNS=+0.107 ns`) and is
+> board-validated on a Zybo Z7-20. RTL simulation / cycle modeling shows
+> **~0.96-0.98 GB/s core payload throughput** at 150 MHz, while measured
+> PYNQ/DMA end-to-end throughput is about **75-76 MB/s** for 1 MiB payloads.
 
 ---
 
@@ -82,7 +83,9 @@ breakdown and the design rationale behind each timing/area decision.
 | **Top-level AEAD** | [`hdl/xchacha20_poly1305.sv`](hdl/xchacha20_poly1305.sv) | Integration + control FSM + MAC framing | 9 | ✅ |
 | AXI-Lite register file | [`hdl/xchacha20_poly1305_axil.sv`](hdl/xchacha20_poly1305_axil.sv) | Host control / status interface | 4 | ✅ |
 | FPGA constraints | [`xdc/`](xdc/xchacha20_poly1305.xdc) | 150 MHz `clk_fast` timing | — | ✅ |
-| Vivado flow | [`vivado/`](vivado/) | Scripted OOC synth + impl + reports | — | ✅ |
+| Vivado flow | [`vivado/`](vivado/) | Scripted OOC and PS7/DMA full-system builds | — | ✅ |
+| Zybo board integration | [`vivado/build_bd.tcl`](vivado/build_bd.tcl) | PS7, AXI DMA, HP0/HP1, AEAD overlay | — | ✅ @ 150 MHz |
+| PYNQ driver | [`sw/xchacha_driver.py`](sw/xchacha_driver.py) | Register control and reusable DMA buffers | — | ✅ |
 
 **54/54 unit + integration tests passing** across all modules. The full
 AEAD — encrypt and decrypt with associated data — is verified end-to-end against
@@ -90,22 +93,24 @@ an independent Python model and the published XChaCha20-Poly1305 known-answer
 vector. A 16 KiB throughput test also verifies ciphertext/tag correctness while
 measuring steady-state output cadence.
 
-### Implementation (Vivado 2025.1, OOC, `xc7z020clg400-1`)
+### Implementation and board evidence (Vivado 2025.1, `xc7z020clg400-1`)
 
-| | Result |
+| Scope | Result |
 |---|---|
-| Area | 19,201 LUT (36%) · 26,913 FF (25%) · 100 DSP (45%) · 0 BRAM |
-| Timing @ 150 MHz | **met** — WNS **+0.096 ns**, reported Fmax ≈ **152.2 MHz** |
-| Throughput @ 150 MHz | **~976 MB/s** steady-state payload, **~862 MB/s** overall on 16 KiB |
-| Power | ≈ 0.684 W total, vectorless estimate |
+| OOC AEAD core area | 19,201 LUT (36%) · 26,913 FF (25%) · 100 DSP (45%) · 0 BRAM |
+| OOC AEAD timing @ 150 MHz | **met** — WNS **+0.096 ns**, reported Fmax ≈ **152.2 MHz** |
+| Full PS7/DMA system timing @ 150 MHz | **met** — WNS **+0.107 ns**, clean setup/hold |
+| Core throughput model @ 150 MHz | **~976 MB/s** steady-state payload, **~862 MB/s** overall on the 16 KiB RTL test |
+| Board end-to-end throughput @ 150 MHz | **~75-76 MB/s** for 1 MiB payloads with reused PYNQ DMA buffers |
+| Power estimates | OOC AEAD ≈ 0.684 W vectorless; full system ≈ 2.047 W vectorless |
 
-The current OOC implementation is timing-closed for the Zybo Z7-20 target part.
-The throughput number is from RTL simulation, not board measurement. Full PPA
-numbers and timing-closure notes are in
+The ~1 GB/s figure is the RTL datapath/cycle-model throughput, not the measured
+Linux/PYNQ board throughput. The board result includes Python driver overhead,
+buffer copies/cache maintenance, register programming, DMA setup/completion, and
+tag/status access. Full PPA numbers and timing-closure notes are in
 [`docs/IMPLEMENTATION.md`](docs/IMPLEMENTATION.md) and
-[`docs/TIMING_CLOSURE.md`](docs/TIMING_CLOSURE.md). Remaining hardware work is
-the Zybo PS+DMA block design / bitstream and a host driver against the
-[register map](docs/REGISTER_MAP.md).
+[`docs/TIMING_CLOSURE.md`](docs/TIMING_CLOSURE.md). Board evidence is recorded
+in [`docs/validation/BOARD_VALIDATION_2026-06-25.md`](docs/validation/BOARD_VALIDATION_2026-06-25.md).
 
 ---
 

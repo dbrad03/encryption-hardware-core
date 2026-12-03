@@ -21,42 +21,48 @@ What is done, what remains, and the order to do it in.
   (`xc7z020clg400-1`) and emits committed timing, utilization, power, and DRC
   reports.
 - [x] **150 MHz timing closure.** Current post-route result is `WNS=+0.096 ns`,
-  reported Fmax `~152.2 MHz`, timing met at 150 MHz.
+  reported Fmax `~152.2 MHz`, timing met at 150 MHz for the OOC core.
+- [x] **Zybo board bring-up.** The automated PS7 + AXI DMA design uses HP0 for
+  MM2S and HP1 for S2MM.
+- [x] **Full-system 150 MHz timing closure.** Reducing the unused DMA BTT width
+  to 21 bits and using `Performance_Explore` produced `WNS=+0.107 ns`,
+  `TNS=0`, and clean hold timing.
+- [x] **Hardware functional validation.** Encrypt, decrypt, AAD, partial blocks,
+  empty inputs, and tampered-tag rejection pass against the Python reference.
+- [x] **Host driver and throughput sweep.** Persistent DMA buffers reduce fixed
+  operation latency and measure about 75 MB/s end-to-end for 1 MiB payloads at
+  150 MHz.
 
-## Current Pre-Board Performance
+## Current Performance
 
-- **Throughput:** `~976 MB/s` steady-state payload throughput at 150 MHz from RTL
-  simulation; `~862 MB/s` overall for the 16 KiB throughput test including
-  startup/precompute overhead.
-- **Area:** 19,201 LUT, 26,913 FF, 100 DSP48E1, 0 BRAM.
-- **Power:** 0.684 W vectorless Vivado estimate, medium confidence.
+- **Core/datapath throughput:** `~976 MB/s` steady-state payload throughput at
+  150 MHz from RTL simulation; `~862 MB/s` overall for the 16 KiB throughput
+  test including startup/precompute overhead.
+- **Board end-to-end throughput:** about `75-76 MB/s` for 1 MiB payloads at
+  150 MHz with reused PYNQ DMA buffers.
+- **OOC AEAD area:** 19,201 LUT, 26,913 FF, 100 DSP48E1, 0 BRAM.
+- **Full-system area:** 22,688 LUT, 31,460 FF, 100 DSP48E1, 4 RAMB36, 2 RAMB18.
+- **Power:** 0.684 W OOC vectorless estimate; 2.047 W full-system vectorless
+  estimate.
 
-These are not board-measured numbers. They are RTL simulation and OOC
-implementation artifacts.
+The ~1 GB/s number is not a board measurement. Board evidence and end-to-end
+throughput are recorded in
+[`validation/BOARD_VALIDATION_2026-06-25.md`](validation/BOARD_VALIDATION_2026-06-25.md).
 
 ## Remaining Work
 
-### 1. Full Zybo Z7-20 Bring-Up
+### 1. Driver/Software Optimization
 
-Install Digilent board files, package the core as AXI IP, build a PS7 + AXI-DMA
-+ AEAD block design, generate bitstream and `.xsa`, and validate encrypt/decrypt
-on hardware.
+Reduce the remaining approximately 1.9 ms fixed Python/PYNQ overhead, add
+batching where the API permits it, and separate DMA-only timing from total
+operation timing.
 
-### 2. Host Driver
+### 2. Hardware Measurement
 
-Build a userspace driver against [`REGISTER_MAP.md`](REGISTER_MAP.md): program
-AXI-Lite registers, move AAD/payload through AXI DMA, expose `seal()` / `open()`,
-and enforce the decrypt rule that plaintext is not trusted until `auth_ok = 1`.
+Measure board rail power and replace the vectorless estimate with stronger
+activity-driven or physical evidence.
 
-### 3. Hardware Measurement
-
-Measure board throughput and power with the real DMA/driver path. Compare against
-the current pre-board expectation:
-
-- Steady-state datapath target: ~976 MB/s at 150 MHz.
-- 16 KiB operation target: ~862 MB/s before driver/DMA overhead.
-
-### 4. Stretch Verification
+### 3. Stretch Verification
 
 - Gate-level or post-synthesis simulation.
 - Formal AXI4-Lite/AXI4-Stream protocol checks.
@@ -65,7 +71,6 @@ the current pre-board expectation:
 
 ## Suggested Order
 
-1. Board block design and bitstream.
-2. Minimal host/DMA validation.
-3. Hardware throughput and power measurement.
-4. Portfolio polish with board evidence and demo artifacts.
+1. DMA-only and batched host measurements.
+2. Board power measurement.
+3. Portfolio polish with the archived board evidence.

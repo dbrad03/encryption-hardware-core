@@ -21,3 +21,5 @@ vivado/xchacha20_poly1305.runs/
 vivado/xchacha20_poly1305.srcs/
 vivado/xchacha20_poly1305.sim/
 vivado/xchacha20_poly1305.xpr
+vivado/system/
+vivado/system_wrapper.xsa

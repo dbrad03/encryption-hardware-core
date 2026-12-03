@@ -317,4 +317,6 @@ The full register layout, byte ordering, the `TAG` dual-role (host-written
 received tag on decrypt / hardware-written computed tag on encrypt), and the
 host operating sequence are specified in [`REGISTER_MAP.md`](REGISTER_MAP.md).
 
-See [`ROADMAP.md`](ROADMAP.md) for the remaining FPGA-flow work.
+See [`IMPLEMENTATION.md`](IMPLEMENTATION.md) for OOC and full-system timing
+results, and [`validation/BOARD_VALIDATION_2026-06-25.md`](validation/BOARD_VALIDATION_2026-06-25.md)
+for board evidence.

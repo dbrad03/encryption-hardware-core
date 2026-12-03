@@ -1,0 +1,1 @@
+part=xc7z020clg400-1 top=system_wrapper period_ns=10.0 wns_ns=0.186 fmax_mhz=101.9 timing_met=yes

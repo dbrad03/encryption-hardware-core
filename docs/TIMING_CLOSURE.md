@@ -1,29 +1,32 @@
 # Timing Closure Record
 
-This document records how the current Zybo Z7-20 OOC build reached the 150 MHz
-target. It replaces the older option list that existed while the design was still
-missing timing.
+This document records how both timed implementations reached the 150 MHz target:
+
+- OOC AEAD core/wrapper: `xchacha20_poly1305_axil`
+- Full board overlay: `system_wrapper` with PS7, AXI DMA, interconnect, and AEAD
 
 ## Final Result
 
-Current Vivado 2025.1 post-route summary for `xc7z020clg400-1`:
+Current Vivado 2025.1 post-route summaries for `xc7z020clg400-1`:
 
 ```text
-period_ns=6.667
-wns_ns=0.096
-fmax_mhz=152.2
-timing_met=yes
+OOC AEAD:
+part=xc7z020clg400-1 top=xchacha20_poly1305_axil period_ns=6.667 wns_ns=0.096 fmax_mhz=152.2 timing_met=yes
+
+Full PS7/DMA system:
+part=xc7z020clg400-1 top=system_wrapper period_ns=6.666666666666667 wns_ns=0.107 fmax_mhz=152.4 timing_met=yes
 ```
 
-The design is timing-closed for the 150 MHz OOC target. The safe claim is:
+The safe timing claim is:
 
-> RTL simulation passes, and Vivado OOC place-and-route meets 150 MHz for the
+> RTL simulation passes, Vivado OOC place-and-route meets 150 MHz for the AEAD
+> core, and the routed PS7 + AXI DMA board overlay also meets 150 MHz on the
 > Zybo Z7-20 target part.
 
-Do not claim board-validated frequency until the PS/DMA block design and bitstream
-are tested on hardware.
+Board validation for the 150 MHz overlay is recorded in
+[`validation/BOARD_VALIDATION_2026-06-25.md`](validation/BOARD_VALIDATION_2026-06-25.md).
 
-## What Closed Timing
+## What Closed OOC Timing
 
 The final closure pass was intentionally small and avoided datapath redesign:
 
@@ -43,6 +46,31 @@ The final closure pass was intentionally small and avoided datapath redesign:
 
 No latency, interface, register-map, or functional behavior was changed.
 
+## What Closed Full-System Timing
+
+The initial automated PS7 + AXI DMA block design was functionally correct but
+missed 150 MHz:
+
+```text
+part=xc7z020clg400-1 top=system_wrapper period_ns=6.666666666666667 wns_ns=-0.514 fmax_mhz=139.3 timing_met=no
+```
+
+The worst setup paths were in the AXI DMA S2MM byte-count logic, not in the AEAD
+datapath. The final full-system route closed after two implementation-scope
+changes:
+
+1. **Reduce AXI DMA BTT width from 26 to 21 bits.**
+   - Reason: the project benchmarks use up to 1 MiB payloads; 21 bits still
+     supports transfers up to 2 MiB - 1 byte.
+   - Effect: removes unnecessary carry/compare width from DMA transfer-length
+     logic.
+
+2. **Use Vivado `Performance_Explore` for implementation.**
+   - Reason: the remaining margin was routing-sensitive in a full Zynq design.
+   - Effect: final route closed setup and hold at 150 MHz.
+
+No timing exceptions were added to hide the miss.
+
 ## What Did Not Become The Final Fix
 
 - **DSP-only Pblock floorplanning:** investigated and not kept. It was too coarse
@@ -55,15 +83,17 @@ No latency, interface, register-map, or functional behavior was changed.
 
 ## Current Residual Risk
 
-The final margin is useful but not huge: `+0.096 ns`. This is enough for the
-current OOC run, but timing can move with seed, constraints, or full-system
-integration. If the board-level design misses timing later, use this order:
+The final margins are useful but not huge: `+0.096 ns` OOC and `+0.107 ns`
+full-system. These are enough for the current runs, but timing can move with
+seed, constraints, Vivado version, or block-design changes. If a future
+full-system design misses timing, use this order:
 
 1. Preserve the two small RTL attributes above.
-2. Re-run full implementation in the block design with real PS/DMA placement.
-3. If the ChaCha emit path reappears, add an explicit one-entry registered emit
+2. Preserve the 21-bit DMA BTT width unless larger DMA transactions are required.
+3. Re-run full implementation in the block design with real PS/DMA placement.
+4. If the ChaCha emit path reappears, add an explicit one-entry registered emit
    stage for `fb_final`/`block_valid`.
-4. If Poly1305 operand-to-DSP routing reappears, consider localized register
+5. If Poly1305 operand-to-DSP routing reappears, consider localized register
    replication or a narrow Pblock around `u_poly/u_modmul`, but only with fresh
    post-route evidence.
 
@@ -80,3 +110,5 @@ Expected current results:
 
 - Cocotb regression: `54/54` passing.
 - Vivado summary: `timing_met=yes`, `wns_ns=0.096`, `fmax_mhz=152.2`.
+- Full-system 150 MHz summary: `timing_met=yes`, `wns_ns=0.107`,
+  `fmax_mhz=152.4`.

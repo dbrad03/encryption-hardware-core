@@ -1,0 +1,401 @@
+{
+  "schema_version": "0.1-draft",
+  "description": "Structural hierarchy/port/connection dump of the XChaCha20-Poly1305 AEAD FPGA design. Intended as a seed for an RTL block-diagram visualizer. Hand-extracted from hdl/*.sv; widths are bit-widths, byte 0 at [7:0] (little-endian) throughout.",
+  "top": "xchacha20_poly1305_axil",
+
+  "bus_types": {
+    "axi4_stream_128": {
+      "description": "AXI4-Stream, 128-bit beat. Master drives data; slave drives tready.",
+      "signals": [
+        { "name": "tdata",  "width": 128, "driven_by": "master" },
+        { "name": "tkeep",  "width": 16,  "driven_by": "master" },
+        { "name": "tvalid", "width": 1,   "driven_by": "master" },
+        { "name": "tlast",  "width": 1,   "driven_by": "master" },
+        { "name": "tready", "width": 1,   "driven_by": "slave"  }
+      ]
+    },
+    "axi4_lite": {
+      "description": "AXI4-Lite, 32-bit data. Five channels (AW, W, B, AR, R).",
+      "channels": {
+        "AW": ["awaddr", "awvalid", "awready"],
+        "W":  ["wdata", "wstrb", "wvalid", "wready"],
+        "B":  ["bresp", "bvalid", "bready"],
+        "AR": ["araddr", "arvalid", "arready"],
+        "R":  ["rdata", "rresp", "rvalid", "rready"]
+      }
+    }
+  },
+
+  "modules": {
+    "chacha20_qround": {
+      "file": "hdl/chacha20_qround.sv",
+      "role": "leaf primitive — RFC 8439 §2.1 quarter-round, purely combinational",
+      "instantiated_in_hierarchy": false,
+      "note": "Verified standalone (3 unit tests). chacha20_core re-implements the quarter-round inline via qr_hi/qr_lo functions for its pipelined half-round timing, so no qround *instance* appears in the netlist.",
+      "params": {},
+      "ports": [
+        { "name": "a_in",  "dir": "in",  "width": 32 },
+        { "name": "b_in",  "dir": "in",  "width": 32 },
+        { "name": "c_in",  "dir": "in",  "width": 32 },
+        { "name": "d_in",  "dir": "in",  "width": 32 },
+        { "name": "a_out", "dir": "out", "width": 32 },
+        { "name": "b_out", "dir": "out", "width": 32 },
+        { "name": "c_out", "dir": "out", "width": 32 },
+        { "name": "d_out", "dir": "out", "width": 32 }
+      ],
+      "instances": []
+    },
+
+    "chacha20_core": {
+      "file": "hdl/chacha20_core.sv",
+      "role": "iterative 20-round ChaCha20 block function (42-cycle latency)",
+      "params": { "FINAL_ADD": "bit, default 1'b1 (1=ChaCha20 final add, 0=HChaCha20)" },
+      "ports": [
+        { "name": "clk",        "dir": "in",  "width": 1 },
+        { "name": "rst_n",      "dir": "in",  "width": 1 },
+        { "name": "init_state", "dir": "in",  "width": 512, "note": "16 LE 32-bit words, word i at [i*32 +: 32]" },
+        { "name": "start",      "dir": "in",  "width": 1 },
+        { "name": "out_state",  "dir": "out", "width": 512 },
+        { "name": "done",       "dir": "out", "width": 1 }
+      ],
+      "instances": []
+    },
+
+    "hchacha20": {
+      "file": "hdl/hchacha20.sv",
+      "role": "nonce extension — derive 256-bit subkey from key + nonce[0:15]",
+      "params": {},
+      "ports": [
+        { "name": "clk",           "dir": "in",  "width": 1 },
+        { "name": "rst_n",         "dir": "in",  "width": 1 },
+        { "name": "key",           "dir": "in",  "width": 256 },
+        { "name": "nonce_first16", "dir": "in",  "width": 128 },
+        { "name": "start",         "dir": "in",  "width": 1 },
+        { "name": "subkey",        "dir": "out", "width": 256 },
+        { "name": "done",          "dir": "out", "width": 1 }
+      ],
+      "instances": [
+        {
+          "name": "core",
+          "of": "chacha20_core",
+          "params": { "FINAL_ADD": "1'b0" },
+          "connections": {
+            "clk": "clk", "rst_n": "rst_n",
+            "init_state": "{nonce_first16, key, C3,C2,C1,C0}",
+            "start": "start", "out_state": "out_state", "done": "core_done"
+          }
+        }
+      ]
+    },
+
+    "chacha20_keystream": {
+      "file": "hdl/chacha20_keystream.sv",
+      "role": "counter-mode keystream generator; AXI4-Stream out (4 beats/block)",
+      "params": {},
+      "ports": [
+        { "name": "clk",        "dir": "in",  "width": 1 },
+        { "name": "rst_n",      "dir": "in",  "width": 1 },
+        { "name": "subkey",     "dir": "in",  "width": 256 },
+        { "name": "nonce96",    "dir": "in",  "width": 96, "note": "word13=0, words14-15 = nonce bytes 16-23" },
+        { "name": "start_ctr",  "dir": "in",  "width": 32 },
+        { "name": "num_blocks", "dir": "in",  "width": 32 },
+        { "name": "start",      "dir": "in",  "width": 1 },
+        { "name": "done",       "dir": "out", "width": 1 },
+        { "name": "block_out",  "dir": "out", "width": 512, "note": "raw block (pass-1 Poly1305 key extraction)" },
+        { "name": "block_valid","dir": "out", "width": 1 },
+        { "name": "m_axis_tdata",  "dir": "out", "width": 128, "bus": "m_axis", "bus_type": "axi4_stream_128", "bus_signal": "tdata" },
+        { "name": "m_axis_tkeep",  "dir": "out", "width": 16,  "bus": "m_axis", "bus_type": "axi4_stream_128", "bus_signal": "tkeep" },
+        { "name": "m_axis_tvalid", "dir": "out", "width": 1,   "bus": "m_axis", "bus_type": "axi4_stream_128", "bus_signal": "tvalid" },
+        { "name": "m_axis_tlast",  "dir": "out", "width": 1,   "bus": "m_axis", "bus_type": "axi4_stream_128", "bus_signal": "tlast" },
+        { "name": "m_axis_tready", "dir": "in",  "width": 1,   "bus": "m_axis", "bus_type": "axi4_stream_128", "bus_signal": "tready" }
+      ],
+      "instances": [
+        {
+          "name": "core",
+          "of": "chacha20_core",
+          "params": { "FINAL_ADD": "1'b1" },
+          "connections": {
+            "clk": "clk", "rst_n": "rst_n",
+            "init_state": "{nonce96, ctr, subkey, C3,C2,C1,C0}",
+            "start": "core_start", "out_state": "core_out", "done": "core_done"
+          }
+        }
+      ]
+    },
+
+    "poly1305_mac": {
+      "file": "hdl/poly1305_mac.sv",
+      "role": "one-time authenticator (5x26-bit limbs); 8 cycles/16-byte block",
+      "params": {},
+      "ports": [
+        { "name": "clk",   "dir": "in", "width": 1 },
+        { "name": "rst_n", "dir": "in", "width": 1 },
+        { "name": "r",     "dir": "in", "width": 128, "note": "pre-clamped Poly1305 r (held stable for the message)" },
+        { "name": "s",     "dir": "in", "width": 128 },
+        { "name": "s_axis_tdata",  "dir": "in",  "width": 128, "bus": "s_axis", "bus_type": "axi4_stream_128", "bus_signal": "tdata" },
+        { "name": "s_axis_tkeep",  "dir": "in",  "width": 16,  "bus": "s_axis", "bus_type": "axi4_stream_128", "bus_signal": "tkeep" },
+        { "name": "s_axis_tvalid", "dir": "in",  "width": 1,   "bus": "s_axis", "bus_type": "axi4_stream_128", "bus_signal": "tvalid" },
+        { "name": "s_axis_tlast",  "dir": "in",  "width": 1,   "bus": "s_axis", "bus_type": "axi4_stream_128", "bus_signal": "tlast" },
+        { "name": "s_axis_tready", "dir": "out", "width": 1,   "bus": "s_axis", "bus_type": "axi4_stream_128", "bus_signal": "tready" },
+        { "name": "tag",       "dir": "out", "width": 128 },
+        { "name": "tag_valid", "dir": "out", "width": 1 }
+      ],
+      "instances": []
+    },
+
+    "xor_stage": {
+      "file": "hdl/xor_stage.sv",
+      "role": "byte-masked keystream XOR plaintext -> ciphertext; combinational + DRAIN FSM",
+      "params": {},
+      "ports": [
+        { "name": "clk",   "dir": "in", "width": 1 },
+        { "name": "rst_n", "dir": "in", "width": 1 },
+        { "name": "s_axis_ks_tdata",  "dir": "in",  "width": 128, "bus": "s_axis_ks", "bus_type": "axi4_stream_128", "bus_signal": "tdata" },
+        { "name": "s_axis_ks_tkeep",  "dir": "in",  "width": 16,  "bus": "s_axis_ks", "bus_type": "axi4_stream_128", "bus_signal": "tkeep" },
+        { "name": "s_axis_ks_tvalid", "dir": "in",  "width": 1,   "bus": "s_axis_ks", "bus_type": "axi4_stream_128", "bus_signal": "tvalid" },
+        { "name": "s_axis_ks_tlast",  "dir": "in",  "width": 1,   "bus": "s_axis_ks", "bus_type": "axi4_stream_128", "bus_signal": "tlast" },
+        { "name": "s_axis_ks_tready", "dir": "out", "width": 1,   "bus": "s_axis_ks", "bus_type": "axi4_stream_128", "bus_signal": "tready" },
+        { "name": "s_axis_pt_tdata",  "dir": "in",  "width": 128, "bus": "s_axis_pt", "bus_type": "axi4_stream_128", "bus_signal": "tdata" },
+        { "name": "s_axis_pt_tkeep",  "dir": "in",  "width": 16,  "bus": "s_axis_pt", "bus_type": "axi4_stream_128", "bus_signal": "tkeep" },
+        { "name": "s_axis_pt_tvalid", "dir": "in",  "width": 1,   "bus": "s_axis_pt", "bus_type": "axi4_stream_128", "bus_signal": "tvalid" },
+        { "name": "s_axis_pt_tlast",  "dir": "in",  "width": 1,   "bus": "s_axis_pt", "bus_type": "axi4_stream_128", "bus_signal": "tlast" },
+        { "name": "s_axis_pt_tready", "dir": "out", "width": 1,   "bus": "s_axis_pt", "bus_type": "axi4_stream_128", "bus_signal": "tready" },
+        { "name": "m_axis_ct_tdata",  "dir": "out", "width": 128, "bus": "m_axis_ct", "bus_type": "axi4_stream_128", "bus_signal": "tdata" },
+        { "name": "m_axis_ct_tkeep",  "dir": "out", "width": 16,  "bus": "m_axis_ct", "bus_type": "axi4_stream_128", "bus_signal": "tkeep" },
+        { "name": "m_axis_ct_tvalid", "dir": "out", "width": 1,   "bus": "m_axis_ct", "bus_type": "axi4_stream_128", "bus_signal": "tvalid" },
+        { "name": "m_axis_ct_tlast",  "dir": "out", "width": 1,   "bus": "m_axis_ct", "bus_type": "axi4_stream_128", "bus_signal": "tlast" },
+        { "name": "m_axis_ct_tready", "dir": "in",  "width": 1,   "bus": "m_axis_ct", "bus_type": "axi4_stream_128", "bus_signal": "tready" }
+      ],
+      "instances": []
+    },
+
+    "tag_compare": {
+      "file": "hdl/tag_compare.sv",
+      "role": "constant-time 128-bit tag comparator (1-cycle latency)",
+      "params": {},
+      "ports": [
+        { "name": "clk",          "dir": "in",  "width": 1 },
+        { "name": "rst_n",        "dir": "in",  "width": 1 },
+        { "name": "tag_computed", "dir": "in",  "width": 128 },
+        { "name": "tag_valid",    "dir": "in",  "width": 1 },
+        { "name": "tag_received", "dir": "in",  "width": 128 },
+        { "name": "match",        "dir": "out", "width": 1 },
+        { "name": "done",         "dir": "out", "width": 1 }
+      ],
+      "instances": []
+    },
+
+    "xchacha20_poly1305": {
+      "file": "hdl/xchacha20_poly1305.sv",
+      "role": "AEAD core: control FSM + MAC-framing tee; encrypt+decrypt, RFC 8439 §2.8 with AAD",
+      "params": {},
+      "ports": [
+        { "name": "clk",          "dir": "in",  "width": 1 },
+        { "name": "rst_n",        "dir": "in",  "width": 1 },
+        { "name": "start",        "dir": "in",  "width": 1 },
+        { "name": "mode",         "dir": "in",  "width": 1, "note": "0=encrypt, 1=decrypt" },
+        { "name": "key",          "dir": "in",  "width": 256 },
+        { "name": "nonce",        "dir": "in",  "width": 192 },
+        { "name": "aad_len",      "dir": "in",  "width": 32 },
+        { "name": "msg_len",      "dir": "in",  "width": 32 },
+        { "name": "tag_received", "dir": "in",  "width": 128 },
+        { "name": "busy",         "dir": "out", "width": 1 },
+        { "name": "done",         "dir": "out", "width": 1 },
+        { "name": "tag",          "dir": "out", "width": 128 },
+        { "name": "auth_ok",      "dir": "out", "width": 1 },
+        { "name": "auth_valid",   "dir": "out", "width": 1 },
+        { "name": "s_axis_tdata",  "dir": "in",  "width": 128, "bus": "s_axis", "bus_type": "axi4_stream_128", "bus_signal": "tdata", "note": "input = AAD beats then payload beats (beat-aligned segments)" },
+        { "name": "s_axis_tkeep",  "dir": "in",  "width": 16,  "bus": "s_axis", "bus_type": "axi4_stream_128", "bus_signal": "tkeep" },
+        { "name": "s_axis_tvalid", "dir": "in",  "width": 1,   "bus": "s_axis", "bus_type": "axi4_stream_128", "bus_signal": "tvalid" },
+        { "name": "s_axis_tlast",  "dir": "in",  "width": 1,   "bus": "s_axis", "bus_type": "axi4_stream_128", "bus_signal": "tlast" },
+        { "name": "s_axis_tready", "dir": "out", "width": 1,   "bus": "s_axis", "bus_type": "axi4_stream_128", "bus_signal": "tready" },
+        { "name": "m_axis_tdata",  "dir": "out", "width": 128, "bus": "m_axis", "bus_type": "axi4_stream_128", "bus_signal": "tdata", "note": "output = ciphertext (encrypt) or plaintext (decrypt)" },
+        { "name": "m_axis_tkeep",  "dir": "out", "width": 16,  "bus": "m_axis", "bus_type": "axi4_stream_128", "bus_signal": "tkeep" },
+        { "name": "m_axis_tvalid", "dir": "out", "width": 1,   "bus": "m_axis", "bus_type": "axi4_stream_128", "bus_signal": "tvalid" },
+        { "name": "m_axis_tlast",  "dir": "out", "width": 1,   "bus": "m_axis", "bus_type": "axi4_stream_128", "bus_signal": "tlast" },
+        { "name": "m_axis_tready", "dir": "in",  "width": 1,   "bus": "m_axis", "bus_type": "axi4_stream_128", "bus_signal": "tready" }
+      ],
+      "instances": [
+        {
+          "name": "u_hchacha",
+          "of": "hchacha20",
+          "connections": {
+            "clk": "clk", "rst_n": "rst_n",
+            "key": "key_r", "nonce_first16": "nonce_r[127:0]",
+            "start": "hc_start", "subkey": "hc_subkey", "done": "hc_done"
+          }
+        },
+        {
+          "name": "u_ks",
+          "of": "chacha20_keystream",
+          "connections": {
+            "clk": "clk", "rst_n": "rst_n",
+            "subkey": "subkey_r", "nonce96": "{nonce_r[191:128], 32'h0}",
+            "start_ctr": "ks_start_ctr", "num_blocks": "ks_num_blocks", "start": "ks_start",
+            "done": "ks_done", "block_out": "ks_block_out", "block_valid": "ks_block_valid",
+            "m_axis_tdata": "ks_tdata", "m_axis_tkeep": "ks_tkeep",
+            "m_axis_tvalid": "ks_tvalid", "m_axis_tlast": "ks_tlast",
+            "m_axis_tready": "ks_tready"
+          }
+        },
+        {
+          "name": "u_xor",
+          "of": "xor_stage",
+          "connections": {
+            "clk": "clk", "rst_n": "rst_n",
+            "s_axis_ks_tdata": "ks_tdata", "s_axis_ks_tkeep": "ks_tkeep",
+            "s_axis_ks_tvalid": "ks_tvalid", "s_axis_ks_tlast": "ks_tlast",
+            "s_axis_ks_tready": "xor_ks_tready",
+            "s_axis_pt_tdata": "s_axis_tdata",
+            "s_axis_pt_tkeep": "(is_last_pay ? pay_last_keep : 16'hFFFF)",
+            "s_axis_pt_tvalid": "((state==FEED_PAY) && s_axis_tvalid)",
+            "s_axis_pt_tlast": "is_last_pay",
+            "s_axis_pt_tready": "xor_pt_tready",
+            "m_axis_ct_tdata": "xct_tdata", "m_axis_ct_tkeep": "xct_tkeep",
+            "m_axis_ct_tvalid": "xct_tvalid", "m_axis_ct_tlast": "xct_tlast",
+            "m_axis_ct_tready": "xct_tready (= pay_advance)"
+          }
+        },
+        {
+          "name": "u_poly",
+          "of": "poly1305_mac",
+          "connections": {
+            "clk": "clk", "rst_n": "rst_n",
+            "r": "r_r", "s": "s_r",
+            "s_axis_tdata": "poly_tdata (mux: AAD beat | xor ct (enc) | input ct (dec) | length block)",
+            "s_axis_tkeep": "16'hFFFF",
+            "s_axis_tvalid": "poly_tvalid", "s_axis_tlast": "poly_tlast (1 only on length block)",
+            "s_axis_tready": "poly_tready",
+            "tag": "poly_tag", "tag_valid": "poly_tag_valid"
+          }
+        },
+        {
+          "name": "u_tc",
+          "of": "tag_compare",
+          "connections": {
+            "clk": "clk", "rst_n": "rst_n",
+            "tag_computed": "tag_reg", "tag_valid": "(state==CMP)",
+            "tag_received": "tag_received_r",
+            "match": "tc_match", "done": "tc_done"
+          }
+        }
+      ],
+      "fsm": ["IDLE", "SUBKEY", "POLYKEY", "FEED_AAD", "FEED_PAY", "FEED_LEN", "TAGWAIT", "CMP", "VERIFY", "FINISH"]
+    },
+
+    "xchacha20_poly1305_axil": {
+      "file": "hdl/xchacha20_poly1305_axil.sv",
+      "role": "AXI4-Lite control/status register file; AXI4-Stream passes through to the core",
+      "params": { "ADDR_WIDTH": "int, default 8" },
+      "ports": [
+        { "name": "s_axi_aclk",    "dir": "in",  "width": 1 },
+        { "name": "s_axi_aresetn", "dir": "in",  "width": 1 },
+        { "name": "s_axi_awaddr",  "dir": "in",  "width": 8,  "bus": "s_axi", "bus_type": "axi4_lite", "channel": "AW" },
+        { "name": "s_axi_awvalid", "dir": "in",  "width": 1,  "bus": "s_axi", "bus_type": "axi4_lite", "channel": "AW" },
+        { "name": "s_axi_awready", "dir": "out", "width": 1,  "bus": "s_axi", "bus_type": "axi4_lite", "channel": "AW" },
+        { "name": "s_axi_wdata",   "dir": "in",  "width": 32, "bus": "s_axi", "bus_type": "axi4_lite", "channel": "W" },
+        { "name": "s_axi_wstrb",   "dir": "in",  "width": 4,  "bus": "s_axi", "bus_type": "axi4_lite", "channel": "W" },
+        { "name": "s_axi_wvalid",  "dir": "in",  "width": 1,  "bus": "s_axi", "bus_type": "axi4_lite", "channel": "W" },
+        { "name": "s_axi_wready",  "dir": "out", "width": 1,  "bus": "s_axi", "bus_type": "axi4_lite", "channel": "W" },
+        { "name": "s_axi_bresp",   "dir": "out", "width": 2,  "bus": "s_axi", "bus_type": "axi4_lite", "channel": "B" },
+        { "name": "s_axi_bvalid",  "dir": "out", "width": 1,  "bus": "s_axi", "bus_type": "axi4_lite", "channel": "B" },
+        { "name": "s_axi_bready",  "dir": "in",  "width": 1,  "bus": "s_axi", "bus_type": "axi4_lite", "channel": "B" },
+        { "name": "s_axi_araddr",  "dir": "in",  "width": 8,  "bus": "s_axi", "bus_type": "axi4_lite", "channel": "AR" },
+        { "name": "s_axi_arvalid", "dir": "in",  "width": 1,  "bus": "s_axi", "bus_type": "axi4_lite", "channel": "AR" },
+        { "name": "s_axi_arready", "dir": "out", "width": 1,  "bus": "s_axi", "bus_type": "axi4_lite", "channel": "AR" },
+        { "name": "s_axi_rdata",   "dir": "out", "width": 32, "bus": "s_axi", "bus_type": "axi4_lite", "channel": "R" },
+        { "name": "s_axi_rresp",   "dir": "out", "width": 2,  "bus": "s_axi", "bus_type": "axi4_lite", "channel": "R" },
+        { "name": "s_axi_rvalid",  "dir": "out", "width": 1,  "bus": "s_axi", "bus_type": "axi4_lite", "channel": "R" },
+        { "name": "s_axi_rready",  "dir": "in",  "width": 1,  "bus": "s_axi", "bus_type": "axi4_lite", "channel": "R" },
+        { "name": "s_axis_tdata",  "dir": "in",  "width": 128, "bus": "s_axis", "bus_type": "axi4_stream_128", "bus_signal": "tdata" },
+        { "name": "s_axis_tkeep",  "dir": "in",  "width": 16,  "bus": "s_axis", "bus_type": "axi4_stream_128", "bus_signal": "tkeep" },
+        { "name": "s_axis_tvalid", "dir": "in",  "width": 1,   "bus": "s_axis", "bus_type": "axi4_stream_128", "bus_signal": "tvalid" },
+        { "name": "s_axis_tlast",  "dir": "in",  "width": 1,   "bus": "s_axis", "bus_type": "axi4_stream_128", "bus_signal": "tlast" },
+        { "name": "s_axis_tready", "dir": "out", "width": 1,   "bus": "s_axis", "bus_type": "axi4_stream_128", "bus_signal": "tready" },
+        { "name": "m_axis_tdata",  "dir": "out", "width": 128, "bus": "m_axis", "bus_type": "axi4_stream_128", "bus_signal": "tdata" },
+        { "name": "m_axis_tkeep",  "dir": "out", "width": 16,  "bus": "m_axis", "bus_type": "axi4_stream_128", "bus_signal": "tkeep" },
+        { "name": "m_axis_tvalid", "dir": "out", "width": 1,   "bus": "m_axis", "bus_type": "axi4_stream_128", "bus_signal": "tvalid" },
+        { "name": "m_axis_tlast",  "dir": "out", "width": 1,   "bus": "m_axis", "bus_type": "axi4_stream_128", "bus_signal": "tlast" },
+        { "name": "m_axis_tready", "dir": "in",  "width": 1,   "bus": "m_axis", "bus_type": "axi4_stream_128", "bus_signal": "tready" }
+      ],
+      "registers": [
+        { "offset": "0x00", "name": "CTRL",    "access": "W",   "fields": "bit0 start, bit1 mode" },
+        { "offset": "0x04", "name": "STATUS",  "access": "R",   "fields": "bit0 done, bit1 busy, bit2 auth_ok, bit3 auth_valid" },
+        { "offset": "0x08-0x24", "name": "KEY0-7",   "access": "W",   "fields": "256-bit key" },
+        { "offset": "0x28-0x3C", "name": "NONCE0-5", "access": "W",   "fields": "192-bit nonce" },
+        { "offset": "0x40", "name": "AAD_LEN", "access": "RW",  "fields": "AAD length (bytes)" },
+        { "offset": "0x44", "name": "MSG_LEN", "access": "RW",  "fields": "payload length (bytes)" },
+        { "offset": "0x50-0x5C", "name": "TAG0-3", "access": "RW", "fields": "128-bit tag (dec: written received; enc: read computed)" }
+      ],
+      "instances": [
+        {
+          "name": "u_core",
+          "of": "xchacha20_poly1305",
+          "connections": {
+            "clk": "s_axi_aclk", "rst_n": "s_axi_aresetn",
+            "start": "core_start", "mode": "mode_reg",
+            "key": "core_key (= {KEY7..KEY0})", "nonce": "core_nonce (= {NONCE5..NONCE0})",
+            "aad_len": "aad_len_reg", "msg_len": "msg_len_reg",
+            "tag_received": "core_tagrx (= {TAG3..TAG0})",
+            "busy": "core_busy", "done": "core_done", "tag": "core_tag",
+            "auth_ok": "core_auth_ok", "auth_valid": "core_auth_valid",
+            "s_axis_tdata": "s_axis_tdata", "s_axis_tkeep": "s_axis_tkeep",
+            "s_axis_tvalid": "s_axis_tvalid", "s_axis_tlast": "s_axis_tlast",
+            "s_axis_tready": "s_axis_tready",
+            "m_axis_tdata": "m_axis_tdata", "m_axis_tkeep": "m_axis_tkeep",
+            "m_axis_tvalid": "m_axis_tvalid", "m_axis_tlast": "m_axis_tlast",
+            "m_axis_tready": "m_axis_tready"
+          }
+        }
+      ]
+    }
+  },
+
+  "hierarchy": {
+    "instance": "TOP",
+    "module": "xchacha20_poly1305_axil",
+    "children": [
+      {
+        "instance": "u_core",
+        "module": "xchacha20_poly1305",
+        "children": [
+          { "instance": "u_hchacha", "module": "hchacha20",
+            "children": [ { "instance": "core", "module": "chacha20_core", "params": { "FINAL_ADD": "0" }, "children": [] } ] },
+          { "instance": "u_ks", "module": "chacha20_keystream",
+            "children": [ { "instance": "core", "module": "chacha20_core", "params": { "FINAL_ADD": "1" }, "children": [] } ] },
+          { "instance": "u_xor",  "module": "xor_stage",    "children": [] },
+          { "instance": "u_poly", "module": "poly1305_mac", "children": [] },
+          { "instance": "u_tc",   "module": "tag_compare",  "children": [] }
+        ]
+      }
+    ]
+  },
+
+  "highlights": {
+    "description": "Curated views the visualizer should be able to render as a clean story.",
+    "primary_datapath_encrypt": [
+      "s_axis (plaintext+AAD in)",
+      "u_core/u_ks.m_axis -> u_core/u_xor.s_axis_ks",
+      "u_core.s_axis(payload) -> u_core/u_xor.s_axis_pt",
+      "u_core/u_xor.m_axis_ct -> TEE -> { m_axis (ciphertext out), u_core/u_poly.s_axis }",
+      "u_core/u_poly.tag -> tag (out)"
+    ],
+    "key_setup_path": [
+      "key,nonce -> u_core/u_hchacha -> subkey",
+      "subkey -> u_core/u_ks pass1 (ctr=0) -> block_out -> clamp -> r,s held -> u_core/u_poly"
+    ],
+    "auth_path_decrypt": [
+      "tag_received -> u_core/u_tc.tag_received",
+      "u_core/u_poly.tag -> u_core/u_tc.tag_computed -> match -> auth_ok"
+    ],
+    "the_mac_framing_tee": "In FEED_PAY each ciphertext beat from u_xor.m_axis_ct fans out to BOTH m_axis (DMA out) and u_poly.s_axis; the beat advances only when both consumers are ready (poly1305 ~8 cyc/beat paces it). This single fan-out node is the conceptual centerpiece of the design and a good stress test for the 'bus as one expandable edge + fan-out' rendering."
+  },
+
+  "notes": [
+    "Widths are bit-widths; all byte vectors are little-endian (byte 0 at [7:0]).",
+    "Connections listed as 'port: net' — some nets are FSM/combinational expressions (shown verbatim), not simple wires; a visualizer may render these as labeled control signals rather than structural nets.",
+    "chacha20_qround is a verified leaf primitive but is NOT instantiated; chacha20_core inlines the quarter-round via functions.",
+    "C0..C3 are the ChaCha20 'expand 32-byte k' constants.",
+    "This dump was hand-extracted from hdl/*.sv. A future RTL importer (slang/Verible/Yosys) should reproduce this structure automatically."
+  ]
+}
